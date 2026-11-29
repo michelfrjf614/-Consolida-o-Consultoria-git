@@ -1,0 +1,62 @@
+# Sobe tudo no VPS com um comando:  docker compose up -d --build
+#   sqlserver → SQL Server 2022 (edição Express, gratuita) com os dados num volume
+#   app       → portal React + API .NET 10 (porta 8080)
+#   caddy     → HTTPS automático (Let's Encrypt). Só sobe com:  docker compose --profile https up -d --build
+# Variáveis vêm do arquivo .env (copie de .env.example).
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Express            # gratuita; até 10 GB por banco
+      MSSQL_SA_PASSWORD: ${SQLSERVER_SA_PASSWORD:?defina SQLSERVER_SA_PASSWORD no .env}
+      MSSQL_MEMORY_LIMIT_MB: "2048"
+    volumes:
+      - sqldata:/var/opt/mssql
+    # Porta 1433 NÃO é publicada: o banco só é acessível pela aplicação, dentro do Docker.
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  app:
+    build: .
+    image: consolidacao-sqlserver-react-dotnet:latest
+    restart: unless-stopped
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      DATABASE_CONNECTION: "Server=sqlserver,1433;Database=consolidacao;User Id=sa;Password=${SQLSERVER_SA_PASSWORD};TrustServerCertificate=True;Encrypt=True"
+      APP_HTML_PATH: /app/app-html/app.html
+    volumes:
+      # Opcional: se existir app-html/app.html (com chmod 644), ele é importado na primeira subida.
+      - ./app-html:/app/app-html:ro
+    ports:
+      - "${APP_PORT:-8080}:8080"
+
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["https"]
+    restart: unless-stopped
+    depends_on: [app]
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  sqldata:
+  caddy_data:
+  caddy_config:

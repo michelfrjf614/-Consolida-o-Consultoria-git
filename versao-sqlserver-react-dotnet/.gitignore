@@ -1,0 +1,12 @@
+# .NET
+bin/
+obj/
+backend/out/
+*.user
+# React (o build vai para o wwwroot da API)
+node_modules/
+backend/src/Consolidacao.Api/wwwroot/
+# Segredos e dados de clientes: nunca no Git
+.env
+app-html/*.html
+*.tsbuildinfo

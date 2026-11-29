@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+*.log
+coverage/
+test-results/
+# A página HTML contém dados de clientes e extratos: não vai para o Git.
+app-html/*.html
+legacy/*.html

@@ -1,9 +1,5 @@
-node_modules/
-dist/
+# Regras gerais (cada versão tem o seu .gitignore também)
 .env
-*.log
-coverage/
-test-results/
-# A página HTML contém dados de clientes e extratos: não vai para o Git.
-app-html/*.html
-legacy/*.html
+node_modules/
+**/app-html/*.html
+**/legacy/*.html

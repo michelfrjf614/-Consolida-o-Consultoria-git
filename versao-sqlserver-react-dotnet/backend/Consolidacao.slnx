@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Consolidacao.Api/Consolidacao.Api.csproj" />
+    <Project Path="src/Consolidacao.Application/Consolidacao.Application.csproj" />
+    <Project Path="src/Consolidacao.Domain/Consolidacao.Domain.csproj" />
+    <Project Path="src/Consolidacao.Infrastructure/Consolidacao.Infrastructure.csproj" />
+    <Project Path="src/Consolidacao.Integrations/Consolidacao.Integrations.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Consolidacao.IntegrationTests/Consolidacao.IntegrationTests.csproj" />
+    <Project Path="tests/Consolidacao.UnitTests/Consolidacao.UnitTests.csproj" />
+  </Folder>
+</Solution>

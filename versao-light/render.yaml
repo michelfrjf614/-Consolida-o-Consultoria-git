@@ -5,6 +5,7 @@ services:
   - type: web
     name: consolidacao-consultoria
     runtime: node
+    rootDir: versao-light
     plan: free
     region: virginia
     buildCommand: npm ci && npm run build

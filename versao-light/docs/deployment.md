@@ -44,7 +44,8 @@ heroku addons:create heroku-postgresql:essential-0
 heroku config:set NODE_ENV=production DATABASE_SSL=require \
   ADMIN_PASSWORD='uma-senha-forte' SESSION_SECRET="$(openssl rand -hex 32)"
 # opcional: heroku config:set ANTHROPIC_API_KEY=...
-git push heroku ccr-ad7daa7c-armd7y:main
+# a versão light fica na pasta versao-light/ do repositório:
+git subtree push --prefix versao-light heroku main
 heroku ps:scale web=1:basic
 heroku open
 ```
@@ -60,7 +61,7 @@ Depois, em `https://nome-do-app.herokuapp.com/admin`, envie a página HTML.
 
 ```bash
 curl -fsSL https://get.docker.com | sh
-git clone https://github.com/michelfrjf614/-Consolida-o-Consultoria-git.git app && cd app
+git clone https://github.com/michelfrjf614/-Consolida-o-Consultoria-git.git repo && cd repo/versao-light
 cp .env.example .env
 nano .env   # ADMIN_PASSWORD, SESSION_SECRET (openssl rand -hex 32), POSTGRES_PASSWORD, DOMAIN
 docker compose --profile https up -d --build
@@ -72,7 +73,7 @@ docker compose --profile https up -d --build
 5. **Backup diário do banco** (crontab):
 
 ```bash
-0 3 * * * cd /root/app && docker compose exec -T db pg_dump -U consolidacao consolidacao | gzip > /root/backup-$(date +\%F).sql.gz
+0 3 * * * cd /root/repo/versao-light && docker compose exec -T db pg_dump -U consolidacao consolidacao | gzip > /root/backup-$(date +\%F).sql.gz
 ```
 
 Atualizar para uma versão nova do código: `git pull && docker compose --profile https up -d --build`.

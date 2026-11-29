@@ -1,0 +1,8 @@
+**/bin
+**/obj
+backend/out
+**/node_modules
+backend/src/Consolidacao.Api/wwwroot
+app-html/*.html
+e2e
+.env

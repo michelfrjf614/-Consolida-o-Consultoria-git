@@ -1,34 +1,15 @@
-# CLAUDE.md — instruções permanentes do projeto
+# CLAUDE.md — repositório
 
-## O que é
-Servidor Node.js 22 + TypeScript (Fastify) + PostgreSQL que publica a página HTML "Product Setup"
-(Consultor/Consolidador/Insights) e substitui o runtime do Claude por APIs próprias.
-A página é tratada como **artefato versionado no banco** (`app_versions`), não como código.
+Duas versões da mesma aplicação, cada uma com seu próprio CLAUDE.md (leia o da pasta em que for trabalhar):
 
-## Regras
-- **Nunca** commitar a página HTML nem dados de clientes. `app-html/*.html` e `legacy/*.html` são ignorados.
-- **Nunca** colocar segredos no código, na página ou no navegador. Tudo vem de variáveis de ambiente.
-- Não publicar nada (Heroku, Render, Azure, VPS) nem criar recursos pagos sem autorização expressa do usuário.
-- Não inventar regras de negócio. A Gorila só expõe as ferramentas que o próprio MCP anuncia.
-- Não modificar a página HTML para "consertar" comportamento: o servidor se adapta via `public/runtime/bridge.js`.
-- Trabalhar em passos pequenos, com testes executados antes de afirmar que algo funciona.
+- `versao-light/` — Node.js + TypeScript + PostgreSQL (Render/Heroku/VPS).
+- `versao-sqlserver-react-dotnet/` — React + ASP.NET Core .NET 10 + SQL Server (VPS/Azure).
+
+Regras comuns:
+- **Mesmo contrato de API e mesmo `bridge.js`** nas duas versões. Ao mudar um, mude o outro ou documente a diferença.
+- **Mesmo formato de exportação** (`consolidacao-export` v1, mesmo checksum) — há teste conferindo.
+- **Nunca** commitar a página HTML, `.env` ou dados de clientes.
+- **Nunca** colocar segredos no código, na página ou no navegador.
+- Não publicar nada nem criar recursos pagos sem autorização expressa do usuário.
+- Não inventar regras de negócio. Testes executados antes de afirmar que algo funciona.
 - Textos para o usuário em português.
-
-## Camadas (dependências apontam para dentro)
-- `src/domain` — modelos e validações puras (sem I/O).
-- `src/ports` — interfaces: repositórios, IA, integrações.
-- `src/application` — regras/casos de uso; só conhece `ports` e `domain`.
-- `src/infrastructure` — PostgreSQL, memória, injeção do bridge no HTML.
-- `src/integrations` — HTTP resiliente, MCP, Gorila, REST genérica, Anthropic.
-- `src/auth` — provedor de autenticação (env hoje; Entra ID no futuro), sessão assinada.
-- `src/app.ts` — rotas HTTP. `src/compose.ts` — único lugar que escolhe implementações.
-
-## Comandos
-- `npm run dev` — servidor com recarga (banco em memória se `DATABASE_URL` vazio)
-- `npm run typecheck`, `npm test`, `npm run test:integration`, `npm run build && npm run test:e2e`
-- Integração usa `TEST_DATABASE_URL` (padrão `postgres://app:app@localhost:5432/consolidacao_test`);
-  e2e usa `E2E_DATABASE_URL` e `E2E_APP_HTML` (página real; sem ela o teste é pulado).
-
-## Migrações
-Arquivos `migrations/NNN_nome.sql`, aplicados em ordem na inicialização (com advisory lock).
-Nunca editar uma migração já publicada: criar uma nova.
