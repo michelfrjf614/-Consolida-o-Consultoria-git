@@ -17,7 +17,8 @@ Este repositório tem **duas versões** da mesma aplicação. As duas publicam a
 
 - **Uma pasta por versão** no mesmo branch (`versao-light/` e `versao-sqlserver-react-dotnet/`): cada uma
   tem seu próprio README, CLAUDE.md, Dockerfile, testes e documentação, e evolui sem quebrar a outra.
-- A tag **`versao-light-v1`** marca o estado exato da versão light antes da reorganização.
+- O commit **`93d07de`** marca o estado exato da versão light antes da reorganização (quando ela ainda ficava na raiz).
+  Se quiser uma etiqueta fixa, crie a tag `versao-light-v1` nesse commit pelo GitHub (Releases → Draft a new release).
 - A página HTML (com dados de clientes) **não fica no Git** em nenhuma das versões: ela é enviada pela
   tela de administração/portal e guardada no banco.
 
