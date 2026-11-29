@@ -1,0 +1,45 @@
+{
+  "name": "Product Setup — Consolidação",
+  "description": "Servidor da aplicação Consultor/Consolidador com PostgreSQL, IA e integrações MCP.",
+  "stack": "heroku-24",
+  "buildpacks": [
+    {
+      "url": "heroku/nodejs"
+    }
+  ],
+  "formation": {
+    "web": {
+      "quantity": 1,
+      "size": "basic"
+    }
+  },
+  "addons": [
+    {
+      "plan": "heroku-postgresql:essential-0"
+    }
+  ],
+  "env": {
+    "NODE_ENV": {
+      "value": "production"
+    },
+    "SESSION_SECRET": {
+      "generator": "secret"
+    },
+    "ADMIN_USER": {
+      "value": "admin"
+    },
+    "ADMIN_PASSWORD": {
+      "description": "Senha do administrador (10+ caracteres)."
+    },
+    "DATABASE_SSL": {
+      "value": "require"
+    },
+    "ANTHROPIC_API_KEY": {
+      "required": false,
+      "description": "Opcional: ativa a leitura de PDF por IA."
+    },
+    "GORILA_ENABLED": {
+      "value": "false"
+    }
+  }
+}

@@ -1,0 +1,29 @@
+# Blueprint do Render (render.com → New → Blueprint → escolha este repositório).
+# Plano gratuito: o serviço "dorme" após ~15 min sem uso e leva ~1 min para acordar.
+# Banco: use o Neon (gratuito e permanente) e cole a URL em DATABASE_URL.
+services:
+  - type: web
+    name: consolidacao-consultoria
+    runtime: node
+    plan: free
+    region: virginia
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: ADMIN_USER
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: GORILA_ENABLED
+        value: "false"

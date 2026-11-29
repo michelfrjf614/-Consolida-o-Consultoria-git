@@ -1,0 +1,8 @@
+# HTTPS automático com Let's Encrypt. O DNS do domínio precisa apontar para o IP do VPS.
+{$DOMAIN} {
+	encode gzip
+	request_body {
+		max_size 70MB
+	}
+	reverse_proxy app:3000
+}

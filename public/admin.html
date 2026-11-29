@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Administração · Product Setup</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#1d2430;--muted:#5b6575;--line:#e2e6ec;--accent:#f5d90a;--accent-ink:#1b1a08;--ok:#17803d;--ok-bg:#e7f6ee;--err:#b3261e;--err-bg:#fdecec;--warn:#7a5a00;--warn-bg:#fff4cc;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#14181e;--card:#1b2028;--ink:#e8ecf2;--muted:#9aa4b2;--line:#2c333d;--ok:#7ad69c;--ok-bg:#16301f;--err:#ff8a80;--err-bg:#3a1c1c;--warn:#ffd666;--warn-bg:#3a3014;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+header h1{font-size:17px;margin:0;flex:1}
+main{max-width:900px;margin:0 auto;padding:16px;display:grid;gap:16px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+h2{font-size:16px;margin:0 0 6px}
+p.hint{margin:0 0 12px;color:var(--muted);font-size:13.5px}
+.btn{display:inline-flex;align-items:center;gap:6px;font:600 14px/1 inherit;font-family:inherit;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none}
+.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.msg{margin-top:10px;padding:9px 12px;border-radius:10px;font-size:13.5px;display:none;white-space:pre-wrap}
+.msg.ok{display:block;background:var(--ok-bg);color:var(--ok)}
+.msg.err{display:block;background:var(--err-bg);color:var(--err)}
+.msg.warn{display:block;background:var(--warn-bg);color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.tw{overflow-x:auto}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700}
+.pill.on{background:var(--ok-bg);color:var(--ok)}.pill.off{background:var(--warn-bg);color:var(--warn)}.pill.bad{background:var(--err-bg);color:var(--err)}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0}
+dt{color:var(--muted)}dd{margin:0;word-break:break-word}
+input[type=text]{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-width:0;flex:1 1 200px}
+pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);padding:10px;border-radius:10px;font-size:12.5px;max-height:320px;overflow:auto}
+</style>
+</head>
+<body>
+<header>
+  <h1>Administração</h1>
+  <a class="btn pri" href="/app">Abrir a aplicação</a>
+  <button class="btn" id="logout" type="button">Sair</button>
+</header>
+<main>
+  <div class="msg" id="noPage" role="alert">Nenhuma página da aplicação foi enviada ainda. Envie o arquivo HTML abaixo para começar.</div>
+
+  <section aria-labelledby="sSys">
+    <h2 id="sSys">Situação do servidor</h2>
+    <dl id="sys"><dt>Carregando…</dt><dd></dd></dl>
+    <div class="msg" id="sysWarn"></div>
+  </section>
+
+  <section aria-labelledby="sVer">
+    <h2 id="sVer">Página da aplicação</h2>
+    <p class="hint">Quando houver uma versão nova do HTML (V7, V8…), envie aqui. Ela passa a valer na hora, sem mexer no código. As versões antigas ficam guardadas e podem ser reativadas.</p>
+    <div class="row">
+      <input type="file" id="html" accept=".html,text/html" aria-label="Arquivo HTML">
+      <input type="text" id="label" placeholder="Nome da versão (opcional), ex.: V6 18">
+      <button class="btn pri" id="up" type="button">Enviar e ativar</button>
+    </div>
+    <div class="msg" id="upMsg" role="status"></div>
+    <div class="tw" style="margin-top:12px"><table><thead><tr><th>Versão</th><th>Arquivo</th><th>Tamanho</th><th>Enviada</th><th></th></tr></thead><tbody id="vers"></tbody></table></div>
+  </section>
+
+  <section aria-labelledby="sData">
+    <h2 id="sData">Dados: exportar e importar</h2>
+    <p class="hint">Exporta tudo o que a página salvou (regras, biblioteca de ativos, conferências, favoritos) e os casos enviados ao Consolidador. Use para backup ou para levar os dados para outro servidor. Importar não apaga nada e não duplica: chaves e casos iguais são atualizados.</p>
+    <div class="row">
+      <a class="btn" href="/api/export">Exportar (.json)</a>
+      <input type="file" id="imp" accept=".json,application/json" aria-label="Arquivo de exportação">
+      <button class="btn" id="impCheck" type="button">Conferir antes</button>
+      <button class="btn pri" id="impGo" type="button">Importar</button>
+    </div>
+    <div class="msg" id="impMsg" role="status"></div>
+  </section>
+
+  <section aria-labelledby="sInt">
+    <h2 id="sInt">Integrações (APIs e MCP)</h2>
+    <p class="hint">As credenciais ficam só no servidor (variáveis de ambiente). Aqui você vê o estado de cada integração e pode testá-la.</p>
+    <div class="tw"><table><thead><tr><th>Nome</th><th>Tipo</th><th>Estado</th><th>Observação</th><th></th></tr></thead><tbody id="ints"></tbody></table></div>
+    <pre id="intOut" hidden></pre>
+  </section>
+</main>
+<script src="/admin.js"></script>
+</body>
+</html>
