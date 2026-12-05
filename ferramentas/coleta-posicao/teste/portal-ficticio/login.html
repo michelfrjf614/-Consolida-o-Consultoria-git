@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>Portal fictício — login</title></head>
+<body>
+  <!-- Portal FICTÍCIO usado apenas nos testes automatizados. Dados inventados. -->
+  <form id="form-login">
+    <label>Usuário <input id="usuario" name="usuario" autocomplete="off"></label>
+    <label>Senha <input id="senha" name="senha" type="password"></label>
+    <button type="submit" id="entrar">Entrar</button>
+  </form>
+  <div id="etapa-mfa" hidden>
+    <label>Código <input id="codigo" name="codigo"></label>
+    <button type="button" id="confirmar-codigo">Confirmar</button>
+  </div>
+  <p class="mensagem-erro" hidden></p>
+  <script>
+    const erro = document.querySelector('.mensagem-erro');
+    function falhar(msg) { setTimeout(() => { erro.textContent = msg; erro.hidden = false; }, 150); }
+    function entrar() { sessionStorage.setItem('sessao', 'ok'); setTimeout(() => location.href = 'posicao.html', 150); }
+    document.getElementById('form-login').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const u = document.getElementById('usuario').value, s = document.getElementById('senha').value;
+      if (s !== 'senha-teste') return falhar('Usuário ou senha inválidos.');
+      if (u === 'usuario-teste') return entrar();
+      if (u === 'usuario-mfa') { document.getElementById('etapa-mfa').hidden = false; return; }
+      falhar('Usuário ou senha inválidos.');
+    });
+    document.getElementById('confirmar-codigo').addEventListener('click', () => {
+      if (document.getElementById('codigo').value === '123456') entrar(); else falhar('Código inválido.');
+    });
+  </script>
+</body>
+</html>

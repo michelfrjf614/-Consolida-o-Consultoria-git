@@ -1,0 +1,33 @@
+{
+  "_comentario": "Copie para config.json (ignorado pelo Git) e troque URLs e seletores pelos do seu portal. Usuário e senha NUNCA vão neste arquivo.",
+  "url_login": "https://portal.exemplo.com.br/login",
+  "tempo_limite_ms": 30000,
+  "seletores_login": {
+    "usuario": "#usuario",
+    "senha": "#senha",
+    "entrar": "#entrar",
+    "login_ok": "#menu-principal",
+    "erro_login": ".mensagem-erro",
+    "codigo_mfa": "#codigo",
+    "confirmar_mfa": "#confirmar-codigo"
+  },
+  "url_relatorio": null,
+  "passos_ate_relatorio": [
+    { "acao": "clicar", "seletor": "#link-posicao" },
+    { "acao": "aguardar", "seletor": "table.posicao" }
+  ],
+  "relatorio": {
+    "conta": "#numero-conta",
+    "data_referencia": "#data-posicao",
+    "tabelas": "table.posicao",
+    "colunas": {
+      "Ativo": "ativo",
+      "Quantidade": "quantidade",
+      "Preço": "preco",
+      "Valor bruto": "valor_bruto",
+      "% da carteira": "percentual_carteira",
+      "Observação": "observacao"
+    },
+    "colunas_numericas": ["quantidade", "preco", "valor_bruto", "percentual_carteira"]
+  }
+}

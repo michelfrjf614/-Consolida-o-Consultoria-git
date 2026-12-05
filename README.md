@@ -26,3 +26,8 @@ Este repositório tem **duas versões** da mesma aplicação. As duas publicam a
 
 - Versão light: [versao-light/README.md](versao-light/README.md)
 - Versão SQL Server · React · .NET: [versao-sqlserver-react-dotnet/README.md](versao-sqlserver-react-dotnet/README.md)
+
+## Ferramentas
+
+- [Coleta do relatório de posição](ferramentas/coleta-posicao) — web scraping de servidor (Python e C#/.NET)
+  que entra num portal com usuário e senha, lê o relatório de posição e grava JSON/CSV com a conta mascarada.

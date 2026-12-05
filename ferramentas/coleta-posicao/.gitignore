@@ -1,0 +1,11 @@
+# Configuração real do portal, saídas e evidências ficam fora do Git
+config.json
+saida/
+evidencias/
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+bin/
+obj/
+TestResults/
