@@ -16,7 +16,7 @@
   <script>
     const erro = document.querySelector('.mensagem-erro');
     function falhar(msg) { setTimeout(() => { erro.textContent = msg; erro.hidden = false; }, 150); }
-    function entrar() { sessionStorage.setItem('sessao', 'ok'); setTimeout(() => location.href = 'posicao.html', 150); }
+    function entrar() { sessionStorage.setItem('sessao', 'ok'); setTimeout(() => location.href = 'inicio.html', 150); }
     document.getElementById('form-login').addEventListener('submit', (e) => {
       e.preventDefault();
       const u = document.getElementById('usuario').value, s = document.getElementById('senha').value;

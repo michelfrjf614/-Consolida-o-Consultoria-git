@@ -1,4 +1,5 @@
-"""Coleta do relatório de posição de um portal web autenticado (genérico e configurável)."""
+"""Coleta do relatório de posição (Carteira Diária) de um portal web autenticado, por conta."""
 
 FORMATO = "posicao-coleta"
-VERSAO_FORMATO = 1
+VERSAO_FORMATO = 2
+FORMATO_LOTE = "posicao-coleta-lote"

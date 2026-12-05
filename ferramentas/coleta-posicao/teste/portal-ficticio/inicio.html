@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><title>Portal fictício — início</title>
+  <style>
+    body { font-family: sans-serif; margin: 0; display: flex; }
+    nav { width: 240px; background: #1f2a44; color: #fff; min-height: 100vh; padding: 12px; }
+    nav a { color: #fff; display: block; padding: 4px 0; text-decoration: none; }
+    nav ul { list-style: none; padding-left: 12px; margin: 0; }
+    main { flex: 1; padding: 16px; }
+    iframe { width: 100%; height: 900px; border: 1px solid #ccc; }
+    label { display: block; margin: 6px 0; }
+  </style>
+</head>
+<body>
+  <!-- Portal FICTÍCIO usado apenas nos testes automatizados. Dados inventados. -->
+  <script>if (sessionStorage.getItem('sessao') !== 'ok') location.replace('login.html');</script>
+  <nav id="menu-principal">
+    <a href="#" data-abre="m-custodia">Custódia</a>
+    <ul id="m-custodia" hidden>
+      <li><a href="#" data-abre="m-contadoria">Contadoria de Ativos</a>
+        <ul id="m-contadoria" hidden>
+          <li><a href="#" data-abre="m-relatorios">Relatórios</a>
+            <ul id="m-relatorios" hidden>
+              <li><a href="#" data-abre="m-posicao">Posição</a>
+                <ul id="m-posicao" hidden>
+                  <li><a href="#" id="item-carteira-diaria">Carteira Diária</a></li>
+                </ul>
+              </li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+    </ul>
+  </nav>
+  <main>
+    <form id="form-carteira" hidden>
+      <h2>Carteira Diária</h2>
+      <label>Grupo da carteira
+        <select id="grupo"><option value="">Selecione</option><option>Grupo A</option><option>Grupo B</option></select></label>
+      <label>Carteira <input id="carteira"></label>
+      <label>Formato <select id="formato"><option>XLS</option><option>PDF</option></select></label>
+      <label>Data início <input id="data-inicio" placeholder="dd/mm/aaaa"></label>
+      <label>Segredo da conta <select id="segredo"><option>Não</option><option>Sim</option></select></label>
+      <label>Moeda <select id="moeda"><option>Dólar</option><option>Real</option></select></label>
+      <button type="submit" id="gerar">Gerar</button>
+      <p id="erro-form" hidden></p>
+    </form>
+    <iframe id="visualizador" name="visualizador" hidden></iframe>
+  </main>
+  <script>
+    document.querySelectorAll('[data-abre]').forEach(a => a.addEventListener('click', e => {
+      e.preventDefault(); const alvo = document.getElementById(a.dataset.abre); alvo.hidden = !alvo.hidden;
+    }));
+    document.getElementById('item-carteira-diaria').addEventListener('click', e => {
+      e.preventDefault(); setTimeout(() => document.getElementById('form-carteira').hidden = false, 150);
+    });
+    document.getElementById('form-carteira').addEventListener('submit', e => {
+      e.preventDefault();
+      const v = id => document.getElementById(id).value;
+      const erro = document.getElementById('erro-form');
+      if (!/^\d{2}\/\d{2}\/\d{4}$/.test(v('data-inicio')) || !v('carteira')) { erro.textContent = 'Preencha carteira e data.'; erro.hidden = false; return; }
+      const q = new URLSearchParams({ carteira: v('carteira'), data: v('data-inicio'), grupo: v('grupo'),
+        formato: v('formato'), segredo: v('segredo'), moeda: v('moeda'), pagina: '1' });
+      const f = document.getElementById('visualizador');
+      f.hidden = false;
+      setTimeout(() => f.src = 'relatorio.html?' + q, 200);
+    });
+  </script>
+</body>
+</html>

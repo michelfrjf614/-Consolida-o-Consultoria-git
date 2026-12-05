@@ -1,50 +1,65 @@
-using System.Diagnostics;
+using System.Globalization;
 
 namespace ColetaPosicao;
 
 /// <summary>
-/// Linha de comando: ColetaPosicao --config config.json --usuario U [--senha-stdin]
-/// Mesmos parâmetros, variáveis de ambiente, saídas e códigos de saída da versão Python.
+/// Linha de comando — mesmos parâmetros, variáveis de ambiente, saídas e códigos de saída da versão Python.
+///   Lote:     ColetaPosicao --config config.json --arquivo-contas contas.txt
+///   Servidor: ColetaPosicao servidor --porta 8080
 /// </summary>
 public static class Programa
 {
     private const string Ajuda = """
-        Uso: ColetaPosicao [opções]
-             ColetaPosicao instalar-navegador [--with-deps]   (baixa o Chromium do Playwright)
+        Uso: ColetaPosicao [opções]                      coleta a posição de uma lista de contas
+             ColetaPosicao servidor [--host H] [--porta P] [--config ARQ] [--saida PASTA]
+             ColetaPosicao instalar-navegador [--with-deps]
 
           --config ARQ          JSON com URLs e seletores (padrão: COLETA_CONFIG ou config.json)
-          --usuario U           usuário (ou PORTAL_USUARIO)
-          --senha S             senha (evite: fica no histórico; prefira PORTAL_SENHA ou --senha-stdin)
-          --senha-stdin         lê a senha da entrada padrão (primeira linha)
-          --codigo-mfa C        código de verificação, se o portal pedir (ou PORTAL_CODIGO_MFA)
-          --saida PASTA         pasta dos arquivos gerados (padrão: COLETA_SAIDA ou saida)
-          --formato F           json | csv | ambos (padrão: ambos)
-          --stdout              escreve o JSON na saída padrão em vez de gravar arquivos
-          --visivel             abre o navegador com janela (depuração)
+          --contas C1,C2        contas separadas por vírgula (ou COLETA_CONTAS)
+          --arquivo-contas ARQ  uma conta por linha (opcional: conta;grupo)
+          --grupo G             grupo da carteira (padrão: parametros_padrao.grupo do config)
+          --data D              data de referência (AAAA-MM-DD ou DD/MM/AAAA); padrão: D-N dias úteis
+          --usuario U           usuário do portal (ou PORTAL_USUARIO)
+          --senha S             evite (fica no histórico); prefira PORTAL_SENHA ou --senha-stdin
+          --senha-stdin         lê a senha da entrada padrão
+          --codigo-mfa C        código de verificação (ou PORTAL_CODIGO_MFA)
+          --login-manual [S]    abre o navegador e espera você fazer o login (padrão 300 s)
+          --saida PASTA         pasta dos arquivos (padrão: COLETA_SAIDA ou saida)
+          --visivel             abre o navegador com janela
           --chromium CAMINHO    executável do Chromium (ou CHROMIUM_PATH)
-          --evidencia-erro DIR  salva captura de tela quando falhar (contém dados sensíveis)
+          --evidencia-erro DIR  capturas de tela das falhas (contêm dados sensíveis)
 
         Códigos de saída: 0 sucesso · 1 inesperado · 2 parâmetros · 3 autenticação · 4 extração · 5 navegação
+                          6 lote concluído com erro em alguma conta
         """;
 
     public static async Task<int> Main(string[] args)
     {
-        if (args is ["instalar-navegador", .. var extras])  // ex.: instalar-navegador --with-deps
+        if (args is ["instalar-navegador", .. var extras]) // ex.: instalar-navegador --with-deps
             return Microsoft.Playwright.Program.Main(["install", .. extras, "chromium"]);
         if (args.Contains("--ajuda") || args.Contains("-h") || args.Contains("--help")) { Console.WriteLine(Ajuda); return 0; }
+        try
+        {
+            if (args is ["servidor", .. var resto]) return await Web.ExecutarAsync(resto);
+        }
+        catch (ErroColeta ex)
+        {
+            new LogJson("servidor").Erro("servidor.configuracao", ex.Message);
+            return ex.CodigoSaida;
+        }
         return await ExecutarAsync(args);
     }
 
     private sealed class Argumentos
     {
         public string Config = Env("COLETA_CONFIG") ?? "config.json";
+        public string? Contas = Env("COLETA_CONTAS"), ArquivoContas, Grupo, Data;
         public string? Usuario = Env("PORTAL_USUARIO");
         public string? Senha;
-        public bool SenhaStdin;
+        public bool SenhaStdin, Visivel;
         public string? CodigoMfa = Env("PORTAL_CODIGO_MFA");
+        public int? LoginManual;
         public string Saida = Env("COLETA_SAIDA") ?? "saida";
-        public string Formato = "ambos";
-        public bool Stdout, Visivel;
         public string? Chromium = Env("CHROMIUM_PATH");
         public string? EvidenciaErro;
     }
@@ -60,16 +75,18 @@ public static class Programa
             switch (args[i])
             {
                 case "--config": a.Config = Valor(); break;
+                case "--contas": a.Contas = Valor(); break;
+                case "--arquivo-contas": a.ArquivoContas = Valor(); break;
+                case "--grupo": a.Grupo = Valor(); break;
+                case "--data": a.Data = Valor(); break;
                 case "--usuario": a.Usuario = Valor(); break;
                 case "--senha": a.Senha = Valor(); break;
                 case "--senha-stdin": a.SenhaStdin = true; break;
                 case "--codigo-mfa": a.CodigoMfa = Valor(); break;
-                case "--saida": a.Saida = Valor(); break;
-                case "--formato":
-                    a.Formato = Valor();
-                    if (a.Formato is not ("json" or "csv" or "ambos")) throw new ErroParametros("--formato deve ser json, csv ou ambos");
+                case "--login-manual":
+                    if (i + 1 < args.Length && int.TryParse(args[i + 1], out var seg)) { a.LoginManual = seg; i++; } else a.LoginManual = 300;
                     break;
-                case "--stdout": a.Stdout = true; break;
+                case "--saida": a.Saida = Valor(); break;
                 case "--visivel": a.Visivel = true; break;
                 case "--chromium": a.Chromium = Valor(); break;
                 case "--evidencia-erro": a.EvidenciaErro = Valor(); break;
@@ -100,56 +117,45 @@ public static class Programa
         throw new ErroParametros("informe a senha por PORTAL_SENHA, --senha-stdin ou --senha");
     }
 
-    private static Dictionary<string, object?> Campos(params (string, object?)[] pares) => pares.ToDictionary(p => p.Item1, p => p.Item2);
-
     public static async Task<int> ExecutarAsync(string[] args)
     {
         var log = new LogJson(Guid.NewGuid().ToString());
-        var relogio = Stopwatch.StartNew();
-        var coletadoEm = DateTimeOffset.UtcNow.ToString("yyyy-MM-ddTHH:mm:sszzz");
         try
         {
             var a = Ler(args);
             var cfg = Configuracao.Carregar(a.Config);
-            if (string.IsNullOrEmpty(a.Usuario)) throw new ErroParametros("informe o usuário por --usuario ou PORTAL_USUARIO");
-            var senha = LerSenha(a, log);
-            if (senha.Length == 0) throw new ErroParametros("senha vazia");
-            log.Proteger(a.Usuario, senha, a.CodigoMfa);
-            log.Info("coleta.inicio", "coleta iniciada");
-
-            var pagina = await new Coletor(cfg, log).ColetarAsync(
-                new Credenciais(a.Usuario, senha, a.CodigoMfa), new OpcoesNavegador(a.Visivel, a.Chromium, a.EvidenciaErro));
-            log.Proteger(pagina.ContaBruta);
-
-            var res = Transformacao.Transformar(pagina.Tabelas, cfg.Relatorio, pagina.ContaBruta);
-            foreach (var aviso in res.Avisos) log.Aviso("extracao.valor_invalido", aviso);
-            if (res.Linhas.Count == 0) log.Aviso("extracao.vazia", "relatório sem linhas");
-
-            var doc = Saida.MontarDocumento(log.ExecucaoId, coletadoEm, Mascara.MascararConta(pagina.ContaBruta),
-                Transformacao.DataParaIso(pagina.DataReferenciaBruta), res.Colunas, res.Linhas);
-            var arquivos = new List<string>();
-            if (a.Stdout) Console.WriteLine(Saida.ParaJson(doc));
-            else
+            var linhas = new List<string>();
+            if (a.ArquivoContas is not null)
             {
-                arquivos = Saida.Gravar(doc, a.Saida, a.Formato);
-                arquivos.ForEach(Console.WriteLine);
+                try { linhas.AddRange(File.ReadAllLines(a.ArquivoContas)); }
+                catch (IOException ex) { throw new ErroParametros($"não foi possível ler {a.ArquivoContas}", ex); }
             }
-            log.Info("coleta.concluida", "coleta concluída", Campos(("status", "sucesso"), ("conta", doc["conta"]),
-                ("data_referencia", doc["data_referencia"]), ("linhas", res.Linhas.Count), ("tabelas", pagina.Tabelas.Count),
-                ("valores_invalidos", res.ValoresInvalidos), ("arquivos", arquivos), ("duracao_ms", relogio.ElapsedMilliseconds)));
-            return 0;
+            if (a.Contas is not null) linhas.AddRange(a.Contas.Split(','));
+            var contas = Contas.Ler(linhas, a.Grupo ?? cfg.GrupoPadrao);
+            DateOnly data;
+            try { data = a.Data is not null ? Calendario.LerData(a.Data) : Calendario.DiasUteisAtras(Calendario.Hoje(), cfg.DiasUteisAtras, cfg.FeriadosExtras); }
+            catch (FormatException ex) { throw new ErroParametros(ex.Message, ex); }
+
+            Credenciais? cred = null;
+            if (a.LoginManual is null)
+            {
+                if (string.IsNullOrEmpty(a.Usuario)) throw new ErroParametros("informe o usuário por --usuario ou PORTAL_USUARIO (ou use --login-manual)");
+                var senha = LerSenha(a, log);
+                if (senha.Length == 0) throw new ErroParametros("senha vazia");
+                log.Proteger(a.Usuario, senha, a.CodigoMfa);
+                cred = new Credenciais(a.Usuario, senha, a.CodigoMfa);
+            }
+            var opcoes = new OpcoesNavegador(a.Visivel || a.LoginManual is not null, a.Chromium, a.EvidenciaErro);
+            var pasta = Path.Combine(a.Saida, $"{data.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}_{log.ExecucaoId[..8]}");
+            var resumo = await Lote.ExecutarAsync(cfg, contas, data, pasta, log, opcoes, cred, a.LoginManual);
+            Console.WriteLine(pasta);
+            Console.WriteLine(Path.Combine(pasta, "indice.html"));
+            return resumo.CodigoSaida ?? 1;
         }
         catch (ErroColeta ex)
         {
-            log.Erro("coleta.falha", ex.Message, Campos(("status", "falha"), ("tipo_erro", ex.Tipo),
-                ("codigo_saida", ex.CodigoSaida), ("duracao_ms", relogio.ElapsedMilliseconds)));
+            log.Erro("coleta.falha", ex.Message, new Dictionary<string, object?> { ["tipo_erro"] = ex.Tipo, ["codigo_saida"] = ex.CodigoSaida });
             return ex.CodigoSaida;
-        }
-        catch (Exception ex)
-        {
-            log.Erro("coleta.falha", $"erro inesperado: {ex.GetType().Name}", Campos(("status", "falha"),
-                ("tipo_erro", "erro_inesperado"), ("codigo_saida", 1), ("duracao_ms", relogio.ElapsedMilliseconds)));
-            return 1;
         }
     }
 }

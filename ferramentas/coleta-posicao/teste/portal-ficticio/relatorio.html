@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><title>Relatório de posição (fictício)</title>
+  <link rel="stylesheet" href="relatorio.css">
+</head>
+<body>
+  <!-- Relatório FICTÍCIO usado apenas nos testes automatizados. Dados inventados. -->
+  <div id="barra">
+    <button id="salvar" type="button">Salvar</button>
+    <span id="menu-salvar" hidden><a id="salvar-pdf" href="relatorio-exemplo.pdf" download="Posicao.pdf">PDF</a>
+      <a id="salvar-xls" href="#">XLS</a></span>
+    <a id="anterior" href="#">Anterior</a> <span id="pagina"></span> <a id="proxima" href="#">Próxima</a>
+  </div>
+  <div id="relatorio"></div>
+  <script>
+    const q = new URLSearchParams(location.search);
+    const pag = Number(q.get('pagina') || '1');
+    const carteira = q.get('carteira') || '';
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const r = document.getElementById('relatorio');
+    document.getElementById('salvar').onclick = () => document.getElementById('menu-salvar').hidden = false;
+    document.getElementById('pagina').textContent = `Página ${pag} de 2`;
+    const ir = p => { q.set('pagina', p); location.search = q.toString(); };
+    const prox = document.getElementById('proxima'), ant = document.getElementById('anterior');
+    if (pag >= 2) prox.setAttribute('aria-disabled', 'true'); else prox.onclick = e => { e.preventDefault(); ir(pag + 1); };
+    if (pag <= 1) ant.setAttribute('aria-disabled', 'true'); else ant.onclick = e => { e.preventDefault(); ir(pag - 1); };
+    const cab = `<p>Carteira: <b id="carteira-relatorio">${esc(carteira)}</b> · Grupo: ${esc(q.get('grupo'))} ·
+      Moeda: ${esc(q.get('moeda'))} · Segredo: ${esc(q.get('segredo'))}</p><p>Posição em <b id="data-relatorio">${esc(q.get('data'))}</b></p>`;
+    const thead = '<thead><tr><th>Código</th><th>Descrição</th><th>Quantidade</th><th>Preço Médio</th><th>Custo Total</th>' +
+      '<th>Preço Atual</th><th>Valor Atual</th><th>Resultado</th><th>% Resultado</th></tr></thead>';
+    const brl = v => 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const k = (Number(carteira.replace(/\D/g, '').slice(-2)) || 1);
+    if (carteira.replace(/\D/g, '') === '9999999') {
+      r.innerHTML = cab + '<p id="sem-dados">Nenhum registro encontrado para os filtros informados.</p>';
+    } else if (pag === 1) {
+      r.innerHTML = cab + '<h2>Posição consolidada</h2><table class="posicao">' + thead + '<tbody>' +
+        '<tr><td colspan="9">AÇÕES</td></tr>' +
+        `<tr><td>ABCD3</td><td>EMPRESA FICTÍCIA ON</td><td>${k * 100}</td><td>R$ 10,00</td><td>${brl(k * 1000)}</td><td>R$ 12,50</td><td>${brl(k * 1250)}</td><td>${brl(k * 250)}</td><td>25,00%</td></tr>` +
+        '<tr><td>EFGH4</td><td>OUTRA EMPRESA PN</td><td>50</td><td>R$ 20,00</td><td>R$ 1.000,00</td><td>R$ 18,00</td><td>R$ 900,00</td><td>(R$ 100,00)</td><td>-10,00%</td></tr>' +
+        '<tr><td colspan="9">FUNDOS IMOBILIÁRIOS</td></tr>' +
+        '<tr><td>IJKL11</td><td>FUNDO IMOBILIÁRIO EXEMPLO</td><td>10</td><td>R$ 100,00</td><td>R$ 1.000,00</td><td>R$ 105,00</td><td>R$ 1.050,00</td><td>R$ 50,00</td><td>5,00%</td></tr>' +
+        '</tbody></table>';
+    } else {
+      r.innerHTML = cab + '<h2>Posição consolidada (continuação)</h2><table class="posicao">' + thead + '<tbody>' +
+        '<tr><td colspan="9">RENDA FIXA</td></tr>' +
+        '<tr><td>CDB-EX-2028</td><td>CDB BANCO EXEMPLO 2028</td><td>3</td><td>R$ 1.000,00</td><td>R$ 3.000,00</td><td>R$ 1.080,00</td><td>R$ 3.240,00</td><td>R$ 240,00</td><td>8,00%</td></tr>' +
+        '</tbody><tfoot><tr><td colspan="6">Total</td><td>R$ 9.190,00</td><td></td><td></td></tr></tfoot></table>' +
+        '<h3>Rentabilidade</h3><table class="posicao"><thead><tr><th>Mês</th><th>Carteira</th><th>CDI</th></tr></thead>' +
+        '<tbody><tr><td>11/2026</td><td>1,10%</td><td>0,95%</td></tr></tbody></table>' +
+        '<h3>Evolução Patrimonial</h3><table class="posicao"><thead><tr><th>Data</th><th>Patrimônio</th></tr></thead>' +
+        '<tbody><tr><td>31/10/2026</td><td>R$ 9.000,00</td></tr><tr><td>30/11/2026</td><td>R$ 9.190,00</td></tr></tbody></table>';
+    }
+  </script>
+</body>
+</html>

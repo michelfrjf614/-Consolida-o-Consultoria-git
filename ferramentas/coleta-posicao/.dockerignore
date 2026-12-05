@@ -1,0 +1,12 @@
+# Contexto de build = esta pasta (docker build -f python/Dockerfile . | -f dotnet/Dockerfile .)
+**/bin/
+**/obj/
+**/__pycache__/
+**/.pytest_cache/
+**/tests/
+teste/
+saida/
+evidencias/
+config.json
+contas.txt
+.env

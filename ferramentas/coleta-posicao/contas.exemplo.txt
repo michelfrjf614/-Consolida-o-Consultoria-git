@@ -1,0 +1,3 @@
+# Uma conta por linha. Opcional: ";grupo da carteira" depois da conta.
+# Conta de EXEMPLO (os 2 últimos dígitos estão mascarados): troque pelo número real no seu servidor.
+70241XX

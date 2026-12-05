@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coleta de posição</title>
+<style>
+  :root { --azul: #1f2a44; --azul2: #2f4a7d; --cinza: #5b6474; --borda: #d7dce5; --fundo: #f5f7fa;
+          --ok: #1b5e20; --okf: #e8f5e9; --erro: #b71c1c; --errof: #fdecea; --aviso: #8a5a00; --avisof: #fff4e0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Roboto, Arial, sans-serif; color: #1c2230; background: var(--fundo); }
+  header { background: var(--azul); color: #fff; padding: 16px 32px; display: flex; justify-content: space-between; align-items: center; }
+  header h1 { font-size: 20px; margin: 0; }
+  header span { opacity: .75; font-size: 13px; }
+  main { max-width: 1200px; margin: 0 auto; padding: 24px 32px; display: grid; grid-template-columns: 360px 1fr; gap: 24px; }
+  .cartao { background: #fff; border: 1px solid var(--borda); border-radius: 8px; padding: 20px; }
+  .cartao h2 { margin: 0 0 14px; font-size: 16px; color: var(--azul); }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 4px; }
+  textarea, input { width: 100%; padding: 8px; border: 1px solid var(--borda); border-radius: 6px; font: inherit; }
+  textarea { min-height: 140px; font-family: Consolas, monospace; }
+  .ajuda { font-size: 12px; color: var(--cinza); margin-top: 4px; }
+  button { margin-top: 16px; width: 100%; padding: 10px; background: var(--azul2); color: #fff; border: 0; border-radius: 6px;
+           font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: wait; }
+  .destaque { background: #eef3fb; border-radius: 6px; padding: 10px 12px; font-size: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--borda); }
+  th { color: var(--cinza); font-weight: 600; }
+  .selo { padding: 2px 8px; border-radius: 10px; font-size: 12px; white-space: nowrap; }
+  .sucesso, .concluida { background: var(--okf); color: var(--ok); }
+  .erro, .falha, .concluida_com_erros { background: var(--errof); color: var(--erro); }
+  .sem_dados { background: var(--avisof); color: var(--aviso); }
+  .pendente, .executando, .aguardando { background: #eceff4; color: var(--cinza); }
+  a { color: var(--azul2); }
+  #mensagem { margin-top: 12px; font-size: 13px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Coleta de posição · Carteira Diária</h1>
+  <span id="versao">Custódia › Contadoria de Ativos › Relatórios › Posição</span>
+</header>
+<main>
+  <div class="cartao">
+    <h2>Nova coleta</h2>
+    <div class="destaque">Data de referência (D-<span id="dias">5</span> dias úteis): <b id="data-padrao">…</b></div>
+    <label for="contas">Contas</label>
+    <textarea id="contas" placeholder="70241XX&#10;uma conta por linha (opcional: conta;grupo)"></textarea>
+    <div class="ajuda">Uma conta por linha. Para um grupo específico: <code>conta;grupo</code>.</div>
+    <label for="grupo">Grupo da carteira (padrão)</label>
+    <input id="grupo">
+    <label for="data">Outra data (opcional)</label>
+    <input id="data" type="date">
+    <div class="ajuda">Em branco = data de referência acima.</div>
+    <button id="coletar">Coletar posição</button>
+    <div id="mensagem"></div>
+  </div>
+  <div>
+    <div class="cartao" id="painel-execucao" hidden>
+      <h2>Execução <span id="exec-id"></span> · <span id="exec-estado" class="selo"></span></h2>
+      <p id="exec-resumo" class="ajuda"></p>
+      <table>
+        <thead><tr><th>#</th><th>Conta</th><th>Situação</th><th>Linhas</th><th>Arquivos</th><th>Observação</th></tr></thead>
+        <tbody id="exec-contas"></tbody>
+      </table>
+      <p><a id="exec-zip" href="#">Baixar tudo (.zip)</a> · <a id="exec-indice" href="#" target="_blank">Abrir índice</a></p>
+    </div>
+    <div class="cartao" style="margin-top:24px">
+      <h2>Execuções recentes</h2>
+      <table>
+        <thead><tr><th>Execução</th><th>Data ref.</th><th>Contas</th><th>Situação</th><th>Início</th></tr></thead>
+        <tbody id="historico"></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const rotulo = { sucesso: 'sucesso', sem_dados: 'sem dados', erro: 'erro', pendente: 'pendente', executando: 'executando',
+                   aguardando: 'aguardando', concluida: 'concluída', concluida_com_erros: 'concluída com erros', falha: 'falha' };
+  const dataBr = iso => iso ? iso.split('-').reverse().join('/') : '';
+  let acompanhando = null;
+
+  async function api(caminho, opcoes) {
+    const r = await fetch(caminho, opcoes);
+    const corpo = r.headers.get('content-type')?.includes('json') ? await r.json() : null;
+    if (!r.ok) throw new Error(corpo?.erro || `HTTP ${r.status}`);
+    return corpo;
+  }
+
+  async function carregarConfiguracao() {
+    const c = await api('/api/configuracao');
+    $('data-padrao').textContent = dataBr(c.data_referencia);
+    $('dias').textContent = c.dias_uteis_atras;
+    $('grupo').value = c.grupo_padrao || '';
+  }
+
+  function mostrar(e) {
+    $('painel-execucao').hidden = false;
+    $('exec-id').textContent = e.id.slice(0, 8);
+    $('exec-estado').textContent = rotulo[e.estado] || e.estado;
+    $('exec-estado').className = 'selo ' + e.estado;
+    $('exec-resumo').textContent = `Data de referência ${dataBr(e.data_referencia)} · ${e.contas.length} conta(s)` + (e.erro ? ` · ${e.erro}` : '');
+    const base = `/api/execucoes/${e.id}/arquivos/`;
+    $('exec-contas').innerHTML = e.contas.map(c => `<tr><td>${c.indice}</td><td>${esc(c.conta)}</td>
+      <td><span class="selo ${c.estado}">${rotulo[c.estado] || c.estado}</span></td><td>${c.linhas ?? ''}</td>
+      <td>${(c.arquivos || []).map(a => `<a href="${base}${esc(c.pasta)}/${esc(a)}" target="_blank">${esc(a.split('.').pop().toUpperCase())}</a>`).join(' · ')}</td>
+      <td>${esc(c.erro || '')}</td></tr>`).join('');
+    $('exec-zip').href = `/api/execucoes/${e.id}/zip`;
+    $('exec-indice').href = `${base}indice.html`;
+  }
+
+  async function acompanhar(id) {
+    acompanhando = id;
+    while (acompanhando === id) {
+      const e = await api(`/api/execucoes/${id}`);
+      mostrar(e);
+      if (!['aguardando', 'executando'].includes(e.estado)) { $('coletar').disabled = false; carregarHistorico(); break; }
+      await new Promise(ok => setTimeout(ok, 2000));
+    }
+  }
+
+  async function carregarHistorico() {
+    const lista = await api('/api/execucoes');
+    $('historico').innerHTML = lista.map(e => `<tr><td><a href="#" data-id="${esc(e.id)}">${esc(e.id.slice(0, 8))}</a></td>
+      <td>${dataBr(e.data_referencia)}</td><td>${e.total_contas}</td>
+      <td><span class="selo ${e.estado}">${rotulo[e.estado] || e.estado}</span></td><td>${esc((e.criado_em || '').replace('T', ' ').slice(0, 16))}</td></tr>`).join('');
+    $('historico').querySelectorAll('a[data-id]').forEach(a => a.onclick = ev => { ev.preventDefault(); acompanhar(a.dataset.id); });
+  }
+
+  $('coletar').onclick = async () => {
+    const contas = $('contas').value.split('\n').map(s => s.trim()).filter(s => s && !s.startsWith('#'));
+    $('mensagem').textContent = '';
+    if (!contas.length) { $('mensagem').textContent = 'Informe ao menos uma conta.'; return; }
+    $('coletar').disabled = true;
+    try {
+      const corpo = { contas, grupo: $('grupo').value || null, data: $('data').value || null };
+      const r = await api('/api/execucoes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+      acompanhar(r.id);
+    } catch (e) { $('mensagem').textContent = e.message; $('coletar').disabled = false; }
+  };
+
+  carregarConfiguracao().catch(e => $('mensagem').textContent = e.message);
+  carregarHistorico().catch(() => {});
+</script>
+</body>
+</html>

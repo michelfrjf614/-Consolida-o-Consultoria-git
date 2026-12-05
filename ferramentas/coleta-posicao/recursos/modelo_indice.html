@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Coleta de posição — {{DATA}}</title>
+<style>
+  body { font-family: "Segoe UI", Roboto, Arial, sans-serif; margin: 32px; color: #1c2230; }
+  h1 { color: #1f2a44; font-size: 22px; }
+  table { border-collapse: collapse; } th, td { border: 1px solid #d7dce5; padding: 6px 12px; text-align: left; }
+  th { background: #1f2a44; color: #fff; }
+</style>
+</head>
+<body>
+<h1>Coleta de posição — data de referência {{DATA}}</h1>
+<p>Execução {{ID}} · situação: <b>{{ESTADO}}</b></p>
+<table>
+  <thead><tr><th>#</th><th>Conta</th><th>Situação</th><th>Linhas</th><th>Arquivos</th><th>Observação</th></tr></thead>
+  <tbody>
+{{LINHAS}}
+  </tbody>
+</table>
+</body>
+</html>

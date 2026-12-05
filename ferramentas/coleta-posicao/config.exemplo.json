@@ -1,7 +1,14 @@
 {
-  "_comentario": "Copie para config.json (ignorado pelo Git) e troque URLs e seletores pelos do seu portal. Usuário e senha NUNCA vão neste arquivo.",
+  "_comentario": "Copie para config.json (fora do Git) e ajuste os seletores ao portal real. Usuário e senha NUNCA vão neste arquivo. Os valores abaixo funcionam no portal fictício de teste.",
   "url_login": "https://portal.exemplo.com.br/login",
   "tempo_limite_ms": 30000,
+  "calendario": {
+    "dias_uteis_atras": 5,
+    "feriados_extras": []
+  },
+  "parametros_padrao": {
+    "grupo": "Grupo A"
+  },
   "seletores_login": {
     "usuario": "#usuario",
     "senha": "#senha",
@@ -11,23 +18,38 @@
     "codigo_mfa": "#codigo",
     "confirmar_mfa": "#confirmar-codigo"
   },
-  "url_relatorio": null,
-  "passos_ate_relatorio": [
-    { "acao": "clicar", "seletor": "#link-posicao" },
-    { "acao": "aguardar", "seletor": "table.posicao" }
+  "navegacao_ate_formulario": [
+    { "acao": "clicar", "seletor": "text=\"Custódia\"" },
+    { "acao": "clicar", "seletor": "text=\"Contadoria de Ativos\"" },
+    { "acao": "clicar", "seletor": "text=\"Relatórios\"" },
+    { "acao": "clicar", "seletor": "text=\"Posição\"" },
+    { "acao": "clicar", "seletor": "text=\"Carteira Diária\"" },
+    { "acao": "aguardar", "seletor": "#carteira" }
+  ],
+  "formulario": [
+    { "campo": "grupo_carteira", "acao": "selecionar", "seletor": "#grupo", "valor": "{grupo}" },
+    { "campo": "carteira", "acao": "preencher", "seletor": "#carteira", "valor": "{conta}" },
+    { "campo": "formato", "acao": "selecionar", "seletor": "#formato", "valor": "PDF" },
+    { "campo": "data_inicio", "acao": "preencher", "seletor": "#data-inicio", "valor": "{data_br}" },
+    { "campo": "segredo_conta", "acao": "selecionar", "seletor": "#segredo", "valor": "Sim" },
+    { "campo": "moeda", "acao": "selecionar", "seletor": "#moeda", "valor": "Real" },
+    { "acao": "clicar", "seletor": "#gerar" }
   ],
   "relatorio": {
-    "conta": "#numero-conta",
-    "data_referencia": "#data-posicao",
+    "frame": "#visualizador",
+    "aguardar": "table.posicao, #sem-dados",
+    "sem_dados": "#sem-dados",
     "tabelas": "table.posicao",
-    "colunas": {
-      "Ativo": "ativo",
-      "Quantidade": "quantidade",
-      "Preço": "preco",
-      "Valor bruto": "valor_bruto",
-      "% da carteira": "percentual_carteira",
-      "Observação": "observacao"
-    },
-    "colunas_numericas": ["quantidade", "preco", "valor_bruto", "percentual_carteira"]
-  }
+    "titulos": "h1, h2, h3, h4",
+    "proxima_pagina": "#proxima:not([aria-disabled=true])",
+    "max_paginas": 50,
+    "secoes_fora_da_posicao": ["rentabilidade", "evolu[cç][aã]o patrimonial", "performance", "hist[oó]rico"],
+    "colunas": {},
+    "colunas_numericas": [],
+    "detectar_numeros": true
+  },
+  "baixar_pdf": [
+    { "acao": "clicar", "seletor": "#salvar" },
+    { "acao": "baixar", "seletor": "#salvar-pdf" }
+  ]
 }

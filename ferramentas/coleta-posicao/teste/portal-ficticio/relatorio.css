@@ -1,0 +1,6 @@
+body { font-family: Arial, sans-serif; font-size: 12px; }
+#barra { background: #eef1f6; padding: 6px; margin-bottom: 8px; }
+table.posicao { border-collapse: collapse; margin-bottom: 12px; }
+table.posicao th, table.posicao td { border: 1px solid #bbb; padding: 3px 6px; }
+table.posicao th { background: #1f2a44; color: #fff; }
+td[colspan] { background: #dde3ee; font-weight: bold; }

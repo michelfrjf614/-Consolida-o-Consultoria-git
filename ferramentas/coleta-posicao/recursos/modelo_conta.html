@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITULO}}</title>
+<style>
+  :root { --azul: #1f2a44; --cinza: #5b6474; --borda: #d7dce5; --fundo: #f5f7fa; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Roboto, Arial, sans-serif; color: #1c2230; background: var(--fundo); }
+  header.topo { background: var(--azul); color: #fff; padding: 20px 32px; }
+  header.topo h1 { margin: 0 0 6px; font-size: 22px; }
+  header.topo dl { display: flex; flex-wrap: wrap; gap: 6px 28px; margin: 0; font-size: 14px; }
+  header.topo dt { opacity: .7; } header.topo dd { margin: 0; font-weight: 600; }
+  header.topo a { color: #fff; }
+  main { padding: 24px 32px; max-width: 1400px; margin: 0 auto; }
+  section { background: #fff; border: 1px solid var(--borda); border-radius: 8px; padding: 20px 24px; margin-bottom: 24px; }
+  section > h2 { margin-top: 0; font-size: 18px; color: var(--azul); }
+  .nota { color: var(--cinza); font-size: 13px; }
+  .pagina { border-top: 1px dashed var(--borda); padding-top: 12px; margin-top: 12px; }
+  .pagina img { max-width: 100%; border: 1px solid var(--borda); }
+  iframe.copia { width: 100%; height: 720px; border: 1px solid var(--borda); background: #fff; }
+  .corte { margin: 32px 0; padding: 14px; text-align: center; font-weight: 700; letter-spacing: .5px;
+           border-top: 4px dashed #c0392b; border-bottom: 4px dashed #c0392b; color: #c0392b; background: #fff5f4; }
+  table.dados { border-collapse: collapse; width: 100%; font-size: 13px; margin-bottom: 18px; }
+  table.dados th, table.dados td { border: 1px solid var(--borda); padding: 5px 8px; text-align: left; white-space: nowrap; }
+  table.dados th { background: var(--azul); color: #fff; }
+  table.dados tr:nth-child(even) td { background: #fafbfd; }
+  h3.classe { margin: 18px 0 8px; font-size: 15px; }
+  pre.markdown { background: #0f1420; color: #e6e9ef; padding: 16px; border-radius: 6px; overflow: auto; font-size: 12px; }
+  .estado { display: inline-block; padding: 2px 10px; border-radius: 10px; background: #e8f5e9; color: #1b5e20; font-size: 12px; }
+</style>
+</head>
+<body>
+<header class="topo">
+  <h1>{{TITULO}}</h1>
+  <dl>
+    <div><dt>Conta</dt><dd>{{CONTA}}</dd></div>
+    <div><dt>Data de referência</dt><dd>{{DATA}}</dd></div>
+    <div><dt>Coletado em</dt><dd>{{GERADO_EM}}</dd></div>
+    <div><dt>Situação</dt><dd><span class="estado">{{ESTADO}}</span></dd></div>
+    <div><dt>PDF</dt><dd>{{LINK_PDF}}</dd></div>
+  </dl>
+</header>
+<main>
+  <section id="visao-completa">
+    <h2>1. Visão completa — a página do portal como estava</h2>
+    <p class="nota">Captura de tela e cópia do HTML de cada página do relatório, sem alterações (scripts removidos).
+      Esta seção contém os dados exatamente como o portal exibiu.</p>
+    {{PAGINAS}}
+  </section>
+
+  <div class="corte">✂ ✂ ✂ &nbsp; CORTE &nbsp; ✂ ✂ ✂ — daqui para baixo: SOMENTE A POSIÇÃO (sem rentabilidade, evolução patrimonial ou outras seções)</div>
+
+  <section id="somente-posicao">
+    <h2>2. Somente a posição</h2>
+    <p class="nota">Seções retiradas desta visão: {{SECOES_EXCLUIDAS}}</p>
+    {{POSICAO}}
+    <h2>Posição em Markdown</h2>
+    <pre class="markdown">{{MARKDOWN}}</pre>
+  </section>
+</main>
+</body>
+</html>
