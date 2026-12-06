@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api, ApiError, type ImportReport } from "../api";
+import { api, ApiError, downloadFrom, type ImportReport } from "../api";
 import { isAdmin, useAuth } from "../auth";
 import { Msg } from "../ui";
 
@@ -40,9 +40,15 @@ export function Data() {
         Use para backup ou para levar os dados para outro servidor — inclusive da versão light para esta. Importar não apaga nada e não duplica.
       </p>
       <div className="row">
-        <a className="btn" href="/api/export">
+        <button
+          className="btn"
+          type="button"
+          onClick={() =>
+            downloadFrom("/api/export", `consolidacao-dados-${new Date().toISOString().slice(0, 10)}.json`).catch((e: Error) => setMsg({ kind: "err", text: e.message }))
+          }
+        >
           Exportar (.json)
-        </a>
+        </button>
       </div>
       {isAdmin(user) ? (
         <div className="row" style={{ marginTop: 12 }}>

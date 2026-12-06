@@ -84,3 +84,4 @@ O e2e precisa do Playwright (`npm i -g playwright && npx playwright install chro
 - [docs/deployment.md](docs/deployment.md) — VPS passo a passo, HTTPS, backup, Azure
 - [docs/integrations.md](docs/integrations.md) — IA, Gorila (MCP), outras APIs
 - [docs/data-migration.md](docs/data-migration.md) — exportar/importar, vir da versão light, trocar de banco
+- [docs/vercel.md](docs/vercel.md) — publicar o portal na Vercel em modo demonstração (sem servidor e sem banco)

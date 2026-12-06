@@ -372,3 +372,12 @@ pre {
     font-size: 20px;
   }
 }
+
+.demo-band {
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 16px;
+  text-align: center;
+}

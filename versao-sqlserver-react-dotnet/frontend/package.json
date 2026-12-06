@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "build:demo": "tsc -b && vite build --outDir dist --emptyOutDir --mode demo"
   },
   "dependencies": {
     "react": "^19.3.1",

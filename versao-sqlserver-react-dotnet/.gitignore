@@ -10,3 +10,4 @@ backend/src/Consolidacao.Api/wwwroot/
 .env
 app-html/*.html
 *.tsbuildinfo
+frontend/dist/

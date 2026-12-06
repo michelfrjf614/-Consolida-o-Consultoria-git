@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { api, ApiError } from "../api";
 import { useAuth } from "../auth";
+import { DEMO } from "../demo/demoApi";
 
 /** Só aceita caminhos internos em ?next= (evita redirecionar para outro site). */
 const safeNext = (n: string | null) => (n && n.startsWith("/") && !n.startsWith("//") ? n : "/");
@@ -38,6 +39,7 @@ export function Login() {
       <form className="card login" onSubmit={submit} noValidate>
         <h1>Product Setup</h1>
         <p className="muted">Consultor · Consolidador · Insights</p>
+        {DEMO && <p className="msg warn">Modo demonstração: entre com qualquer usuário e senha. Nada é enviado a um servidor.</p>}
         <label htmlFor="u">Usuário</label>
         <input id="u" autoComplete="username" autoCapitalize="none" required value={username} onChange={(e) => setUsername(e.target.value)} />
         <label htmlFor="p">Senha</label>

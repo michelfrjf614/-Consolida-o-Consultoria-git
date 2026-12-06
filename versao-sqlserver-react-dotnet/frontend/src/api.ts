@@ -111,5 +111,22 @@ export const api = {
     request<{ ok: boolean; latencyMs: number; detail: unknown }>("POST", `/api/integrations/${encodeURIComponent(name)}/check`),
 };
 
+/** Baixa um arquivo de uma rota da API (via fetch, para funcionar também no modo demonstração). */
+export async function downloadFrom(url: string, fallbackName: string) {
+  const r = await fetch(url, { credentials: "same-origin" });
+  if (!r.ok) throw new ApiError(`Não foi possível baixar (HTTP ${r.status}).`, r.status, "error");
+  const cd = r.headers.get("Content-Disposition") ?? "";
+  const name = /filename="?([^";]+)"?/i.exec(cd)?.[1] ?? fallbackName;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(await r.blob());
+  a.download = decodeURIComponent(name);
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    URL.revokeObjectURL(a.href);
+    a.remove();
+  }, 1000);
+}
+
 export const fmtDate = (s?: string | null) => (s ? new Date(s).toLocaleString("pt-BR") : "—");
 export const fmtMb = (n: number) => `${(n / 1048576).toFixed(1)} MB`;

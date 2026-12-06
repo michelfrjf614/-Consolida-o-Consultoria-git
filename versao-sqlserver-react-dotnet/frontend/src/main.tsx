@@ -10,6 +10,10 @@ import { Integrations } from "./pages/Integrations";
 import { Login } from "./pages/Login";
 import { Versions } from "./pages/Versions";
 import "./styles.css";
+import { DEMO, installDemoApi } from "./demo/demoApi";
+import { DemoAppPage } from "./demo/AppPage";
+
+installDemoApi();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -17,6 +21,16 @@ createRoot(document.getElementById("root")!).render(
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<Login />} />
+          {DEMO && (
+            <Route
+              path="/app"
+              element={
+                <RequireAuth>
+                  <DemoAppPage />
+                </RequireAuth>
+              }
+            />
+          )}
           <Route
             element={
               <RequireAuth>

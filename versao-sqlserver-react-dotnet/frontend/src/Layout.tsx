@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useNavigate } from "react-router";
 import { logout, useAuth } from "./auth";
+import { DEMO } from "./demo/demoApi";
 
 const LINKS: [string, string][] = [
   ["/", "Painel"],
@@ -43,6 +44,7 @@ export function Layout() {
           </NavLink>
         ))}
       </nav>
+      {DEMO && <div className="demo-band">Modo demonstração · sem servidor e sem banco: os dados ficam só neste navegador</div>}
       <main className="content">
         <Outlet />
       </main>

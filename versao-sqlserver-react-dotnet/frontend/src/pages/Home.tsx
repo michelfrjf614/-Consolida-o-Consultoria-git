@@ -29,7 +29,7 @@ export function Home() {
       <section className="hero card">
         <div>
           <h1>Muitos extratos entram. Uma carteira sai.</h1>
-          <p className="muted">A aplicação abre com os seus dados salvos no SQL Server, em qualquer aparelho.</p>
+          <p className="muted">{sys.database === "browser" ? "Modo demonstração: tudo funciona neste navegador, sem servidor nem banco." : "A aplicação abre com os seus dados salvos no SQL Server, em qualquer aparelho."}</p>
         </div>
         <a className="btn pri big" href="/app" aria-disabled={!v}>
           Abrir aplicação
@@ -37,7 +37,12 @@ export function Home() {
       </section>
 
       <div className="grid">
-        <Stat label="Banco de dados" value={sys.persistent ? "SQL Server" : "Em memória"} tone={sys.persistent ? "ok" : "bad"} hint={sys.persistent ? "dados salvos" : "os dados somem ao reiniciar"} />
+        <Stat
+          label="Banco de dados"
+          value={sys.database === "browser" ? "Este navegador" : sys.persistent ? (sys.database === "sqlserver" ? "SQL Server" : sys.database) : "Em memória"}
+          tone={sys.database === "browser" ? "warn" : sys.persistent ? "ok" : "bad"}
+          hint={sys.database === "browser" ? "modo demonstração, sem servidor" : sys.persistent ? "dados salvos" : "os dados somem ao reiniciar"}
+        />
         <Stat label="Página ativa" value={v ? v.label : "nenhuma"} hint={v ? `${v.filename} · ${fmtMb(v.sizeBytes)} · ${fmtDate(v.uploadedAt)}` : "envie em Versões"} />
         <Stat label="Casos salvos" value={cases === null ? "—" : String(cases)} hint="enviados do Consultor ao Consolidador" />
         <Stat

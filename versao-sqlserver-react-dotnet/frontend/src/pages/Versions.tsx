@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
-import { api, fmtDate, fmtMb, type AppVersion } from "../api";
+import { api, downloadFrom, fmtDate, fmtMb, type AppVersion } from "../api";
 import { isAdmin, useAuth } from "../auth";
 import { Msg, Pill } from "../ui";
 
@@ -108,9 +108,13 @@ export function Versions() {
                       </button>
                     )}
                     {admin && (
-                      <a className="btn" href={`/api/app-versions/${v.id}/download`}>
+                      <button
+                        className="btn"
+                        type="button"
+                        onClick={() => downloadFrom(`/api/app-versions/${v.id}/download`, v.filename).catch((e: Error) => setMsg({ kind: "err", text: e.message }))}
+                      >
                         Baixar
-                      </a>
+                      </button>
                     )}
                   </td>
                 </tr>
