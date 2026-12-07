@@ -16,6 +16,8 @@ interface Ctx {
   mes: string;
   setMes: (m: string) => void;
   toast: (t: string, s?: string) => void;
+  /** Título e subtítulo da página trocados pela própria tela (visões do Início); null volta ao padrão. */
+  setHead: (h: [string, string] | null) => void;
 }
 const ConsultorCtx = createContext<Ctx | null>(null);
 export const useConsultor = () => {
@@ -113,7 +115,8 @@ export function ConsultorShell() {
   }, []);
 
   const n = pending().length;
-  const ctx = useMemo<Ctx>(() => ({ view, go, openCase, caseFilter, setFilter, mes, setMes, toast }), [view, go, openCase, caseFilter, setFilter, mes, toast]);
+  const [head, setHead] = useState<[string, string] | null>(null);
+  const ctx = useMemo<Ctx>(() => ({ view, go, openCase, caseFilter, setFilter, mes, setMes, toast, setHead }), [view, go, openCase, caseFilter, setFilter, mes, toast]);
 
   /* busca global */
   const gRes = useMemo(() => {
@@ -181,7 +184,7 @@ export function ConsultorShell() {
     if (b?.dataset.id) openCase(b.dataset.id);
   };
 
-  const [ttl, stl] = TITLES[view]!;
+  const [ttl, stl] = (view === "inicio" && head) || TITLES[view]!;
   return (
     <ConsultorCtx.Provider value={ctx}>
       <div className={"consultor" + (menu ? " menu-open" : "")}>

@@ -147,6 +147,51 @@ for (const [nome, device] of [["celular", devices["Pixel 7"]], ["computador", de
     await ctx.close();
   });
 
+  test(`${nome}: Consultor — Início: Nova proposta, Hub e Desenho Arquitetural`, async () => {
+    const ctx = await browser.newContext({ ...device });
+    const page = await ctx.newPage();
+    const erros = [];
+    page.on("pageerror", (e) => erros.push(e.message));
+    await page.goto(BASE + "/consultor/inicio");
+    await page.waitForSelector("#iniDock");
+    assert.equal(await page.locator("#arqBtn").count(), 0);
+    // Hub: Home Consultoria com a carteira de clientes
+    await page.click("#iniDock .idt[data-m='hub']");
+    await page.waitForSelector(".hubwrap h1:has-text('Home Consultoria')");
+    assert.equal(await page.textContent("#ttl"), "Hub");
+    await page.waitForFunction(() => { const h = document.querySelector(".hubwrap > *"); return h?.shadowRoot?.querySelectorAll("#ct tbody tr").length > 5; });
+    const kpis = await page.evaluate(() => document.querySelector(".hubwrap > *").shadowRoot.querySelectorAll("#kpis > *").length);
+    assert.ok(kpis > 0, "indicadores do Hub");
+    // mapa de integração: liga e desliga a marcação
+    const mapa = () => page.evaluate(() => document.querySelector(".hubwrap > *").shadowRoot.getElementById("mapToggle").checked);
+    assert.equal(await mapa(), true);
+    await page.click("#iniDock .idt.map");
+    await page.click("#mapPop .mtg");
+    assert.equal(await mapa(), false);
+    await page.click("#mapPop .mtg");
+    assert.equal(await mapa(), true);
+    await page.click("#mapPop .mlx");
+    // Desenho Arquitetural
+    await page.click("#arqBtn");
+    await page.waitForSelector("#arqOv .arqpg >> text=Da tela do consultor até o");
+    await page.keyboard.press("Escape");
+    await page.waitForSelector("#arqOv", { state: "detached" });
+    // Nova proposta: início + Home Consultoria ao final
+    await page.click("#iniDock .idt[data-m='prop']");
+    await page.waitForSelector(".npwrap .propsec h1:has-text('Home Consultoria')");
+    assert.equal(await page.textContent("#ttl"), "Nova proposta");
+    let w = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+    assert.ok(w[0] <= w[1], `rolagem lateral: ${w}`);
+    // volta ao início
+    await page.click("#iniDock .idt[data-m='prop']");
+    await page.waitForSelector(".npwrap", { state: "detached" });
+    assert.equal(await page.locator("#arqBtn").count(), 0);
+    w = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+    assert.ok(w[0] <= w[1], `rolagem lateral: ${w}`);
+    assert.deepEqual(erros, []);
+    await ctx.close();
+  });
+
   test(`${nome}: Consultor — Caso 360 com a conferência de ativos`, async () => {
     const ctx = await browser.newContext({ ...device });
     const page = await ctx.newPage();

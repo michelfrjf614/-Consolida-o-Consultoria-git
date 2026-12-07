@@ -2696,3 +2696,4 @@
 /* Meus casos usa largura "max-content" (como na V6): a rolagem lateral fica na área principal. */
 /* React: o rótulo só para leitor de tela da coluna de ação fica preso à célula (senão escapa da rolagem da tabela) */
 .consultor th.st-act{position:relative}
+#arqOv .arqpg{flex:1;overflow:auto;background:#111317}

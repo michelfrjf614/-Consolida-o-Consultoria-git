@@ -11,7 +11,8 @@ Conversão da página **Product Setup V6_23** (HTML de ~10 MB) para **React + Ty
 | Consolidador do Futuro | Pilares 1, 2 e 3 completos, com todas as interações | ✅ convertida |
 | Consultor | Início, Meus casos, Caso 360 (com a conferência de ativos), Relatório consolidado, Guias, Automações, Visão gerencial, OKRs | ✅ convertida |
 | Consultor | Novo caso: **Cliente**, **Envio em lote**, **Conferência de ativos**, **Relatório de agregação** (insights, Markowitz, rebalanceamento, incluir e excluir linhas, Relatório Estratégico) e **Envio** | ✅ convertida |
-| Consultor | Fluxograma da jornada (Caso 360), visões “Nova proposta” e “Hub” do Início | pendente |
+| Consultor | Início: visões **Nova proposta** e **Hub** (Home Consultoria), **Mapa de integração** e **Desenho Arquitetural** | ✅ convertida |
+| Consultor | Fluxograma da jornada (Caso 360) — na V6 ele embute a própria página do Consolidador | pendente (vem com o Consolidador) |
 | Consolidador | Documentação, Fila, Detalhe, Revisão, Biblioteca de ativos, Classificação, Match, Atividades | pendente |
 | Insights | Visão Geral, Insights Gestão, OKR, Qualidade da IA | pendente |
 
@@ -34,6 +35,11 @@ O inventário fica em `src/modules/inventario.ts`.
   servidor; o site não tem servidor, então isso não acontece aqui; (2) os botões “Novo caso” e “Começar uma
   consolidação” sempre abrem um rascunho limpo; (3) ao corrigir a instituição, a mensagem também troca o nome do
   documento (a V6 trocava só o da instituição).
+- **Páginas embutidas** (`src/modules/consultor/paginas/`): na V6, a Home Consultoria (visões Hub e Nova proposta)
+  e os Detalhes da integração (Desenho Arquitetural) são páginas completas, guardadas em base64 e abertas num iframe.
+  Aqui elas rodam com o HTML, o CSS e o script originais dentro de um Shadow DOM (`PaginaEmbutida.tsx`), sem iframe:
+  o CSS fica isolado do resto do app e o script enxerga só a própria página. Os dados dessas páginas são os
+  fictícios da V6.
 - **Conferência de ativos** (`nova/conf.ts`): monta os ativos com as mesmas camadas da V6 (arquivos do lote → contas XP
   marcadas, travadas → conexões de Open Finance ligadas) e aplica as mesmas regras de célula (baixa confiança,
   informação de outras fontes, matriz de campos por classe, conta e titular). A tabela é a mesma do Caso 360, em modo
