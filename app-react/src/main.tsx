@@ -10,6 +10,7 @@ import { Inicio } from "./modules/consultor/Inicio";
 import { Casos } from "./modules/consultor/Casos";
 import { Relatorio } from "./modules/consultor/Relatorio";
 import { Caso360 } from "./modules/consultor/Caso360";
+import { Nova } from "./modules/consultor/nova/Nova";
 import { Automacoes, Gerencial, Guias, Okrs } from "./modules/consultor/Apoio";
 import "./shell/shell.css";
 
@@ -32,6 +33,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="okrs" element={<Okrs />} />
             <Route path="relatorio" element={<Relatorio />} />
             <Route path="caso/:id?" element={<Caso360 />} />
+            <Route path="nova" element={<Nova />} />
             <Route path="*" element={<Pendente modulo="consultor" embutido />} />
           </Route>
           <Route path="consolidador" element={<Consolidador />}>

@@ -189,4 +189,41 @@ for (const [nome, device] of [["celular", devices["Pixel 7"]], ["computador", de
     assert.deepEqual(erros, []);
     await ctx.close();
   });
+
+  test(`${nome}: Consultor — Novo caso: cliente e envio em lote`, async () => {
+    const ctx = await browser.newContext({ ...device });
+    const page = await ctx.newPage();
+    const erros = [];
+    page.on("pageerror", (e) => erros.push(e.message));
+    await page.goto(BASE + "/consultor/nova");
+    // prospect sem dados: não avança e aponta o que falta
+    await page.click(".wfoot button:has-text('Continuar')");
+    await page.waitForSelector("#toast.show >> text=Complete os dados do prospect");
+    assert.ok((await page.locator(".pbad").count()) > 0);
+    // cliente da consultoria XP
+    await page.click("button:has-text('Consultoria XP') >> nth=0");
+    await page.fill("#clientq", "marina");
+    await page.click("#clist button >> nth=0");
+    await page.click(".wfoot button:has-text('Continuar')");
+    await page.waitForSelector("h2:has-text('Arquivos do cliente')");
+    assert.match(await page.textContent(".ready"), /25%/);
+    // simulação do lote
+    await page.click("button.simbtn");
+    await page.waitForSelector("#toast.show >> text=Processamento de arquivos em lote concluído", { timeout: 20000 });
+    const nums = await page.$$eval(".bres .sumgrid b", (b) => b.map((x) => x.firstChild.textContent.trim()));
+    assert.deepEqual(nums, ["18", "7", "3", "8"]);
+    await page.click(".bs-c .bf-err");
+    assert.equal(await page.locator(".bsec .bs-body > .tscroll tbody tr").count(), 8);
+    await page.click(".bs-c .bf-err"); // clicar de novo volta para todos
+    assert.equal(await page.locator(".bsec .bs-body > .tscroll tbody tr").count(), 19);
+    // arquivo de verdade: o extrato BTG de exemplo, lido no navegador
+    await page.click("button:has-text('Limpar lote')");
+    await page.click(".refc-b");
+    await page.waitForSelector(".uplist li.st-ok", { timeout: 30000 });
+    assert.match(await page.textContent(".ichips"), /BTG Pactual · 1/);
+    const w = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+    assert.ok(w[0] <= w[1], `rolagem lateral: ${w}`);
+    assert.deepEqual(erros, []);
+    await ctx.close();
+  });
 }

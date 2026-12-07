@@ -2694,3 +2694,5 @@
 .consultor{max-width:100vw;overflow-x:clip}
 .consultor .main{min-width:0;overflow-x:auto}
 /* Meus casos usa largura "max-content" (como na V6): a rolagem lateral fica na área principal. */
+/* React: o rótulo só para leitor de tela da coluna de ação fica preso à célula (senão escapa da rolagem da tabela) */
+.consultor th.st-act{position:relative}

@@ -5,6 +5,7 @@ import { brlMi, caseDays, openCases, pctInt } from "./logic";
 import { useConsultor } from "./ConsultorShell";
 import { HeroViz } from "./HeroViz";
 import { Badge } from "./Casos";
+import { reiniciar } from "./nova/estado";
 
 const SC: [StKey, string][] = [["diag", "#6aa6ff"], ["aguard", "#e6cf1d"], ["cons", "#3c8fa6"], ["qa", "#9b7be0"], ["late", "#ef6a7f"]];
 const FILTRO_DO_STATUS: Partial<Record<StKey, string>> = { aguard: "aguard", diag: "diag", cons: "cons" };
@@ -50,7 +51,7 @@ export function Inicio() {
             <h2>Muitos extratos entram. Uma carteira sai.</h2>
             <p>Envie os documentos de todas as instituições de custódia do cliente em um único lugar. A plataforma confere na hora se o pacote está completo, abre o caso na esteira e avisa você em cada etapa.</p>
             <div className="ctas">
-              <button className="btn pri" onClick={() => go("nova")}>Começar uma consolidação</button>
+              <button className="btn pri" onClick={() => { reiniciar(); go("nova"); }}>Começar uma consolidação</button>
               <button className="btn" onClick={() => go("guias")}>Como exportar cada extrato</button>
             </div>
           </div>

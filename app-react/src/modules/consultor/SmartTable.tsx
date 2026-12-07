@@ -8,6 +8,10 @@ export interface Col<R> {
   text: (r: R) => string;
   render?: (r: R) => ReactNode;
   tdClass?: string;
+  /** Classe e conteúdo extras do cabeçalho (ex.: "num"; coluna de ação com texto só para leitor de tela). */
+  thClass?: string;
+  head?: ReactNode;
+  title?: string;
 }
 interface St {
   order: number[];
@@ -168,7 +172,7 @@ export function SmartTable<R>(props: {
     const on = st.sort && st.sort.i === i;
     const q = st.q[i];
     const filt = Array.isArray(q) ? q.length > 0 : !!q;
-    if (kd.t === "act") return <th key={i} data-oc={i} className="st-act">{c.label}</th>;
+    if (kd.t === "act") return <th key={i} data-oc={i} className="st-act">{c.head ?? c.label}</th>;
     const cls = ["st-th", on ? "st-sorted" : "", filt ? "st-filt" : "", over === i ? "st-over" : "", drag.current === i ? "st-drag" : ""].filter(Boolean).join(" ");
     let f: ReactNode;
     if (kd.t === "money")
@@ -222,7 +226,8 @@ export function SmartTable<R>(props: {
         key={i}
         data-oc={i}
         data-lbl={c.label}
-        className={cls}
+        className={(c.thClass ? c.thClass + " " : "") + cls}
+        title={c.title}
         data-cat={kd.t === "cat" || kd.t === "multi" ? "1" : ""}
         aria-sort={on ? (st.sort!.d > 0 ? "ascending" : "descending") : "none"}
         onDragOver={(e) => { if (drag.current == null) return; e.preventDefault(); setOver(i); }}

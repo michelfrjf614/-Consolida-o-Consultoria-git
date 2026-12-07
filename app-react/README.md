@@ -10,7 +10,8 @@ Conversão da página **Product Setup V6_23** (HTML de ~10 MB) para **React + Ty
 | Consolidador | **Leitura de extrato (PDF)** — instituição, ativos, conferência, destaque no PDF | ✅ pronta (nova, em React) |
 | Consolidador do Futuro | Pilares 1, 2 e 3 completos, com todas as interações | ✅ convertida |
 | Consultor | Início, Meus casos, Caso 360 (com a conferência de ativos), Relatório consolidado, Guias, Automações, Visão gerencial, OKRs | ✅ convertida |
-| Consultor | Novo caso, Relatório Estratégico, Fluxograma da jornada (Caso 360), visões “Nova proposta” e “Hub” do Início | pendente |
+| Consultor | Novo caso: etapas **Cliente** e **Envio em lote** | 🟡 em conversão |
+| Consultor | Novo caso (Conferência de ativos, Relatório de agregação, Envio), Relatório Estratégico, Fluxograma da jornada (Caso 360), visões “Nova proposta” e “Hub” do Início | pendente |
 | Consolidador | Documentação, Fila, Detalhe, Revisão, Biblioteca de ativos, Classificação, Match, Atividades | pendente |
 | Insights | Visão Geral, Insights Gestão, OKR, Qualidade da IA | pendente |
 
@@ -25,6 +26,14 @@ O inventário fica em `src/modules/inventario.ts`.
   da V6 e ficam em `public/consultor/caso/<id>.json`, baixados só quando o caso é aberto. Tabela, filtros, ordenação,
   agrupamento, chips, troca de documento e prévia são React; blocos só de exibição (cabeçalho, prévia do documento,
   visão geral da carteira, PDF gerado, conversa, entrevista) usam a marcação original já calculada.
+- **Novo caso** (`src/modules/consultor/nova/`): o estado do assistente (o `W` da V6) fica na memória da sessão
+  (`estado.ts`). O Envio em lote (`lote.ts`) lê os arquivos **no próprio navegador**: descompacta .zip (JSZip),
+  extrai o texto do PDF (pdf.js), lê planilhas e CSV, identifica instituição e documento e aponta erros e alertas
+  com as mesmas regras da V6. O botão do selo “PDF BTG” usa o extrato de exemplo do repositório.
+- Diferenças documentadas do Novo caso: (1) a V6 também mandava cada arquivo para OCR/Markdown por um agente no
+  servidor; o site não tem servidor, então isso não acontece aqui; (2) os botões “Novo caso” e “Começar uma
+  consolidação” sempre abrem um rascunho limpo; (3) ao corrigir a instituição, a mensagem também troca o nome do
+  documento (a V6 trocava só o da instituição). As etapas 3 a 5 mostram um aviso de “em conversão”.
 - Diferença documentada: no Início, clicar num filtro leva a Meus casos com o filtro aplicado (na V6 o clique não mudava nada visível).
 
 ## Rodar

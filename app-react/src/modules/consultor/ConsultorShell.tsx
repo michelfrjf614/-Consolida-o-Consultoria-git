@@ -4,6 +4,7 @@ import { CASES, NAV, ST, SUG, TITLES, FEED } from "./data";
 import { answer, esc, norm, pending } from "./logic";
 import { IcBell, IcBurger, IcChat, IcChevron, IcHelp, IcSearch, IcStar, NAV_ICON, XpLogo } from "./icons";
 import "./consultor.css";
+import { reiniciar } from "./nova/estado";
 
 /** Estado compartilhado entre as telas do Consultor (na V6 eram variáveis globais). */
 interface Ctx {
@@ -312,7 +313,7 @@ export function ConsultorShell() {
                 <p id="stl">{stl}</p>
               </div>
               <div className="pacts">
-                <button className="btn pri" onClick={() => go("nova")}>Novo caso</button>
+                <button className="btn pri" onClick={() => { reiniciar(); go("nova"); }}>Novo caso</button>
               </div>
             </div>
             <main className="content" id="view">
