@@ -21,7 +21,7 @@ export function Shell() {
       <main className="modmain">
         <Outlet />
       </main>
-      <div className="who" aria-label="Usuário">
+      <div className="v6who" aria-label="Usuário">
         Michel Torres
       </div>
     </div>

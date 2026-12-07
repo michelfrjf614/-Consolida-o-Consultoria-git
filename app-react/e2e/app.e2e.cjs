@@ -72,7 +72,7 @@ for (const [nome, device] of [["celular", devices["Pixel 7"]], ["computador", de
     await page.waitForSelector(".bignum");
     const w = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
     assert.ok(w[0] <= w[1], `rolagem lateral: ${w}`);
-    for (const [aba, texto] of [["Consultor", "Meus casos"], ["Insights", "Qualidade da IA"], ["Consolidador", "Ler um extrato em PDF"]]) {
+    for (const [aba, texto] of [["Consultor", "Muitos extratos entram"], ["Insights", "Qualidade da IA"], ["Consolidador", "Ler um extrato em PDF"]]) {
       await page.click(`.modnav >> text=${aba}`);
       await page.waitForSelector(`text=${texto}`);
     }
@@ -81,6 +81,62 @@ for (const [nome, device] of [["celular", devices["Pixel 7"]], ["computador", de
     // recarregar numa rota interna continua funcionando
     await page.reload();
     await page.waitForSelector("h1:has-text('Fila de Consolidação')");
+    assert.deepEqual(erros, []);
+    await ctx.close();
+  });
+
+  test(`${nome}: Consultor — Início, Meus casos, tabelas, guias, automações e assistente`, async () => {
+    const ctx = await browser.newContext({ ...device });
+    const page = await ctx.newPage();
+    const erros = [];
+    page.on("pageerror", (e) => erros.push(e.message));
+    await page.goto(BASE + "/consultor");
+    await page.waitForURL(/\/consultor\/inicio$/);
+    const kpi = await page.$$eval(".ckpi.ini .ck b", (b) => b.map((x) => x.textContent));
+    assert.deepEqual(kpi, ["14", "R$ 245,1 mi", "3", "3,7 dias"]);
+    await page.click("#npIns summary");
+    await page.waitForSelector(".ins.alta >> text=R$ 46,2 mi parados aguardando você");
+    assert.equal(await page.$$eval(".slist li", (l) => l.length), 4);
+    await page.click(".ins.alta >> text=Ver casos");
+    await page.waitForURL(/\/consultor\/casos$/);
+    assert.match(await page.textContent(".chip.on"), /Precisa de mim/);
+    assert.equal(await page.$$eval(".grp tbody tr.click", (r) => r.length), 3);
+    await page.click(".chip >> text=Todos");
+    assert.equal(await page.$$eval(".grp tbody tr.click", (r) => r.length), 10);
+    // mês de referência
+    await page.selectOption("#mesSel", "2026-09");
+    assert.equal(await page.textContent(".ckpi .ck:first-child b"), "4");
+    await page.selectOption("#mesSel", "2026-10");
+    // filtro por coluna, ordenação e seleção múltipla (primeira tabela: E0)
+    const t0 = page.locator(".grp").first();
+    await t0.locator("input[aria-label='Pesquisar em Cliente']").fill("paula");
+    assert.equal(await t0.locator("tbody tr.click").count(), 1);
+    await t0.locator("input[aria-label='Pesquisar em Cliente']").fill("zzz");
+    await t0.locator("text=Limpar filtros").click();
+    assert.equal(await t0.locator("tbody tr.click").count(), 3);
+    await t0.locator("button[aria-label='Ordenar por Prazo']").click();
+    await t0.locator("button[aria-label='Ordenar por Prazo']").click();
+    assert.equal(await t0.locator("tbody tr.click td[data-oc='0']").first().textContent(), "C1-2448");
+    await t0.locator("button[aria-label^='Filtrar Status']").click();
+    await page.locator(".stmp:not([hidden]) label:has-text('Aguardando consultor') input").check();
+    assert.equal(await t0.locator("tbody tr.click").count(), 1);
+    await page.locator(".stmp:not([hidden]) >> text=Limpar seleção").click();
+    // abrir um caso pela tabela
+    await t0.locator("tbody tr.click").first().click();
+    await page.waitForURL(/\/consultor\/caso\//);
+    // guias e automações
+    await page.goto(BASE + "/consultor/guias");
+    assert.equal(await page.$$eval("section.guide", (s) => s.length), 10);
+    await page.goto(BASE + "/consultor/automacoes");
+    await page.click("button[aria-label='Renovação de consentimento OPIN']");
+    await page.waitForSelector(".toast.show >> text=Rotina ligada");
+    // assistente
+    await page.click("#fab");
+    await page.click("#sug >> text=Quais casos estão em risco?");
+    await page.waitForSelector("#msgs >> text=caso(s) com 80% ou mais do prazo consumido");
+    await page.keyboard.press("Escape");
+    const w = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+    assert.ok(w[0] <= w[1], `rolagem lateral: ${w}`);
     assert.deepEqual(erros, []);
     await ctx.close();
   });

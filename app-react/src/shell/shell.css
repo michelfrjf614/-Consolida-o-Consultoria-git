@@ -69,11 +69,11 @@ body {
   outline-offset: -4px;
   border-radius: 4px;
 }
-.who {
+.v6who {
   position: fixed;
   left: 16px;
   bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-  z-index: 20;
+  z-index: 70;
   padding: 6px 12px;
   border-radius: 999px;
   background: var(--bar);

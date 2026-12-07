@@ -6,13 +6,15 @@ export const INVENTARIO: Record<"consultor" | "consolidador" | "insights", { tit
   consultor: {
     titulo: "Consultor",
     telas: [
-      { id: "inicio", nome: "Início", status: "pendente" },
-      { id: "novo-caso", nome: "Novo caso (assistente: cliente, pedido, instituições, documentos, validação)", status: "pendente", obs: "vai usar o leitor de PDF já convertido" },
-      { id: "casos", nome: "Meus casos", status: "pendente" },
-      { id: "caso-360", nome: "Caso 360 (jornada, linha do tempo, entrevista, documentos, avisos)", status: "pendente" },
+      { id: "inicio", nome: "Início", status: "convertida", obs: "as visões alternativas “Nova proposta” e “Hub” ainda não" },
+      { id: "nova", nome: "Novo caso (assistente: cliente, pedido, instituições, documentos, validação)", status: "pendente", obs: "vai usar o leitor de PDF já convertido" },
+      { id: "casos", nome: "Meus casos", status: "convertida" },
+      { id: "caso", nome: "Caso 360 (jornada, linha do tempo, entrevista, documentos, avisos)", status: "pendente" },
       { id: "relatorio", nome: "Relatório consolidado e Relatório Estratégico", status: "pendente" },
-      { id: "guias", nome: "Guias por instituição", status: "pendente" },
-      { id: "automacoes", nome: "Automações", status: "pendente" },
+      { id: "guias", nome: "Guias por instituição", status: "convertida" },
+      { id: "automacoes", nome: "Automações", status: "convertida" },
+      { id: "gerencial", nome: "Visão gerencial (aberta pelos insights do Início)", status: "convertida" },
+      { id: "okrs", nome: "OKRs do negócio", status: "convertida" },
     ],
   },
   consolidador: {

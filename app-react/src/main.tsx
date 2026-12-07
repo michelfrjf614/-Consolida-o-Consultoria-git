@@ -5,6 +5,10 @@ import { Shell } from "./shell/Shell";
 import { Futuro } from "./modules/futuro/Futuro";
 import { Consolidador } from "./modules/consolidador/Consolidador";
 import { Pendente } from "./modules/pendente/Pendente";
+import { ConsultorShell } from "./modules/consultor/ConsultorShell";
+import { Inicio } from "./modules/consultor/Inicio";
+import { Casos } from "./modules/consultor/Casos";
+import { Automacoes, Gerencial, Guias, Okrs } from "./modules/consultor/Apoio";
 import "./shell/shell.css";
 
 // O leitor de PDF (pdf.js) só é baixado quando a tela de leitura é aberta.
@@ -16,7 +20,16 @@ createRoot(document.getElementById("root")!).render(
       <Routes>
         <Route element={<Shell />}>
           <Route index element={<Navigate to="/consolidador/leitura" replace />} />
-          <Route path="consultor/*" element={<Pendente modulo="consultor" />} />
+          <Route path="consultor" element={<ConsultorShell />}>
+            <Route index element={<Navigate to="inicio" replace />} />
+            <Route path="inicio" element={<Inicio />} />
+            <Route path="casos" element={<Casos />} />
+            <Route path="guias" element={<Guias />} />
+            <Route path="automacoes" element={<Automacoes />} />
+            <Route path="gerencial" element={<Gerencial />} />
+            <Route path="okrs" element={<Okrs />} />
+            <Route path="*" element={<Pendente modulo="consultor" embutido />} />
+          </Route>
           <Route path="consolidador" element={<Consolidador />}>
             <Route index element={<Navigate to="leitura" replace />} />
             <Route path="leitura" element={<Suspense fallback={<p className="mmut">Carregando o leitor de PDF…</p>}><LeituraExtrato /></Suspense>} />
