@@ -130,6 +130,12 @@ for (const [nome, device] of [["celular", devices["Pixel 7"]], ["computador", de
     await page.goto(BASE + "/consultor/automacoes");
     await page.click("button[aria-label='Renovação de consentimento OPIN']");
     await page.waitForSelector(".toast.show >> text=Rotina ligada");
+    // relatório consolidado e moeda de apresentação
+    await page.goto(BASE + "/consultor/relatorio");
+    assert.equal(await page.textContent(".paper .kpis b"), "R$ 33.389.000");
+    await page.selectOption("#moedaSel", "USD");
+    assert.equal(await page.textContent(".paper .kpis b"), "US$ 6.048.732");
+    assert.equal(await page.$$eval(".inst-sec", (s) => s.length), 5);
     // assistente
     await page.click("#fab");
     await page.click("#sug >> text=Quais casos estão em risco?");
