@@ -1,0 +1,41 @@
+/* Inventário das telas da V6_23 e situação da conversão para React. */
+export type Status = "convertida" | "em conversão" | "pendente";
+export interface Tela { id: string; nome: string; status: Status; obs?: string }
+
+export const INVENTARIO: Record<"consultor" | "consolidador" | "insights", { titulo: string; telas: Tela[] }> = {
+  consultor: {
+    titulo: "Consultor",
+    telas: [
+      { id: "inicio", nome: "Início", status: "pendente" },
+      { id: "novo-caso", nome: "Novo caso (assistente: cliente, pedido, instituições, documentos, validação)", status: "pendente", obs: "vai usar o leitor de PDF já convertido" },
+      { id: "casos", nome: "Meus casos", status: "pendente" },
+      { id: "caso-360", nome: "Caso 360 (jornada, linha do tempo, entrevista, documentos, avisos)", status: "pendente" },
+      { id: "relatorio", nome: "Relatório consolidado e Relatório Estratégico", status: "pendente" },
+      { id: "guias", nome: "Guias por instituição", status: "pendente" },
+      { id: "automacoes", nome: "Automações", status: "pendente" },
+    ],
+  },
+  consolidador: {
+    titulo: "Consolidador",
+    telas: [
+      { id: "leitura", nome: "Leitura de extrato (PDF): instituição, ativos e conferência", status: "convertida", obs: "nova em React, com o extrato BTG de referência" },
+      { id: "documentacao", nome: "Documentação · Document Manager · Posição de investimentos", status: "pendente" },
+      { id: "fila", nome: "Fila de Consolidação", status: "pendente" },
+      { id: "detalhe", nome: "Detalhe da consolidação (jornada, linha do tempo, ativos)", status: "pendente" },
+      { id: "revisao", nome: "Revisão lado a lado", status: "pendente" },
+      { id: "biblioteca", nome: "Biblioteca de ativos", status: "pendente" },
+      { id: "classificacao", nome: "Classificação XP e Teste de classificação", status: "pendente" },
+      { id: "match", nome: "Match de ativos (PDF × fontes)", status: "pendente" },
+      { id: "atividades", nome: "Atividades", status: "pendente" },
+    ],
+  },
+  insights: {
+    titulo: "Insights",
+    telas: [
+      { id: "visao", nome: "Visão Geral", status: "pendente" },
+      { id: "gestao", nome: "Insights Gestão", status: "pendente" },
+      { id: "okr", nome: "OKR", status: "pendente" },
+      { id: "ia", nome: "Qualidade da IA (leitura de PDFs)", status: "pendente" },
+    ],
+  },
+};

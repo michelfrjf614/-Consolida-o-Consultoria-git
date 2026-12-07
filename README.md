@@ -1,5 +1,10 @@
 # Consolidação · Consultoria — Product Setup
 
+> **O que está publicado na Vercel é o [`app-react/`](app-react)**: a página Product Setup V6 sendo convertida
+> para React, com a leitura de extratos em PDF (instituição, ativos e conferência). Veja
+> [app-react/README.md](app-react/README.md) e [app-react/docs/leitura-pdf.md](app-react/docs/leitura-pdf.md).
+> As duas versões abaixo (com servidor e banco) continuam no repositório, mas não estão no site.
+
 Este repositório tem **duas versões** da mesma aplicação. As duas publicam a página **Product Setup**
 (Consultor · Consolidador · Insights) com login, banco de dados e chamadas de API no servidor, usam o
 **mesmo contrato de API** e o **mesmo formato de exportação** — dá para levar os dados de uma para a outra.
