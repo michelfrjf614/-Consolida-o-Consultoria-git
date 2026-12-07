@@ -72,15 +72,61 @@ for (const [nome, device] of [["celular", devices["Pixel 7"]], ["computador", de
     await page.waitForSelector(".bignum");
     const w = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
     assert.ok(w[0] <= w[1], `rolagem lateral: ${w}`);
-    for (const [aba, texto] of [["Consultor", "Muitos extratos entram"], ["Insights", "Qualidade da IA"], ["Consolidador", "Ler um extrato em PDF"]]) {
+    for (const [aba, texto] of [["Consultor", "Muitos extratos entram"], ["Consolidador", "Ler um extrato em PDF"]]) {
       await page.click(`.modnav >> text=${aba}`);
       await page.waitForSelector(`text=${texto}`);
     }
-    await page.click(".subtabs >> text=Fila de Consolidação");
-    await page.waitForSelector("h1:has-text('Fila de Consolidação')");
+    await page.click(".modnav >> text=Insights");
+    await page.waitForURL(/\/insights\/visao$/);
+    await page.frameLocator("iframe.v6frame").locator("h1:has-text('Visão Geral')").waitFor({ timeout: 60000 });
     // recarregar numa rota interna continua funcionando
     await page.reload();
-    await page.waitForSelector("h1:has-text('Fila de Consolidação')");
+    await page.frameLocator("iframe.v6frame").locator("h1:has-text('Visão Geral')").waitFor({ timeout: 60000 });
+    assert.deepEqual(erros, []);
+    await ctx.close();
+  });
+
+  test(`${nome}: Consolidador e Insights da V6 (todas as telas, sem o número da conta)`, async () => {
+    const ctx = await browser.newContext({ ...device });
+    const page = await ctx.newPage();
+    const erros = [];
+    page.on("pageerror", (e) => erros.push(e.message));
+    await page.goto(BASE + "/consolidador/fila");
+    const fr = page.frameLocator("iframe.v6frame");
+    await fr.locator("text=Fluxo iniciado por agregação >> visible=true").first().waitFor({ timeout: 60000 });
+    await fr.locator("text=Marina A. Coutinho >> visible=true").first().waitFor();
+    // aba do app → tela da página
+    await page.click(".subtabs >> text=Detalhe da consolidação");
+    await fr.locator("text=CS-24081 · Marina A. Coutinho >> visible=true").first().waitFor();
+    // a conferência de ativos do Detalhe vem do Consultor da V6 (quadro oculto, como na V6)
+    await fr.locator("#conf >> text=Ativos extraídos").first().waitFor({ timeout: 60000 });
+    // navegação dentro da página → rota do app
+    await page.evaluate(() => { document.querySelector("iframe.v6frame").contentWindow.location.hash = "#/revisao"; });
+    await page.waitForURL(/\/consolidador\/revisao$/);
+    await fr.locator("text=Revisão lado a lado das pendências >> visible=true").first().waitFor();
+    // Atividades, Teste de classificação e Document Manager são sub-páginas em quadros, como na V6
+    for (const [aba, texto, sub] of [["Classificação - Regra", "Classificação - Regra"], ["Score - Regra", "Score - Regra V2"], ["Equalizer", "Equalizar clientes"], ["Atividades", "Cronograma", "#atvFrame"], ["Teste de classificação", "Insira um ou mais PDFs de extrato", "#classFrame"], ["Document Manager", "Document Manager", "#docFrame #v1"]]) {
+      await page.click(`.subtabs >> text=${aba}`);
+      await (sub ? sub.split(" ").reduce((l, x) => l.frameLocator(x), fr) : fr).locator(`text=${texto} >> visible=true`).first().waitFor({ timeout: 60000 });
+    }
+    // o extrato de exemplo é entregue à página quando ela pede (REFDOC), com o nome sem número de conta
+    const arq = await page.evaluate(async () => { const w = document.querySelector("iframe.v6frame").contentDocument.getElementById("classFrame").contentWindow; const fl = await w.REFDOC.file(); return [fl.name, fl.size]; });
+    assert.equal(arq[0], "btg-posicao-consolidada-exemplo.pdf");
+    assert.ok(arq[1] > 100000);
+    // nenhum quadro traz número de conta do extrato real (o número em si não fica no repositório: confere-se o formato)
+    for (const x of page.frames()) {
+      const html = await x.evaluate(() => document.documentElement.outerHTML).catch(() => "");
+      assert.ok(!/conta \d{6,}|Consolidada - \d{6,}/.test(html), "número de conta em " + x.url());
+    }
+    // Insights
+    await page.click(".modnav >> text=Insights");
+    await fr.locator("h1:has-text('Visão Geral')").waitFor({ timeout: 60000 });
+    await page.click(".subtabs >> text=OKR");
+    await fr.locator("h1:has-text('OKR')").waitFor();
+    await page.click(".subtabs >> text=Qualidade da IA");
+    await fr.locator("text=Leitura sem toque >> visible=true").first().waitFor();
+    const w = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+    assert.ok(w[0] <= w[1], `rolagem lateral: ${w}`);
     assert.deepEqual(erros, []);
     await ctx.close();
   });
@@ -229,6 +275,27 @@ for (const [nome, device] of [["celular", devices["Pixel 7"]], ["computador", de
     await page.selectOption(".selcase", "C1-2445");
     await page.waitForURL(/\/consultor\/caso\/C1-2445$/);
     await page.waitForSelector("#atCount", { state: "attached" });
+    const w = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+    assert.ok(w[0] <= w[1], `rolagem lateral: ${w}`);
+    assert.deepEqual(erros, []);
+    await ctx.close();
+  });
+
+  test(`${nome}: Consultor — Caso 360: fluxograma da jornada (Consolidador da V6)`, async () => {
+    const ctx = await browser.newContext({ ...device });
+    const page = await ctx.newPage();
+    const erros = [];
+    page.on("pageerror", (e) => erros.push(e.message));
+    await page.goto(BASE + "/consultor/caso/C1-2432");
+    const jr = page.frameLocator("#emb23 iframe");
+    await jr.locator("text=Linha do tempo >> visible=true").first().waitFor({ timeout: 60000 });
+    assert.equal(await page.evaluate(() => document.querySelector("#emb23 iframe").contentWindow.location.hash), "#/detalhe/CS-24081");
+    // fica sobre o lugar reservado abaixo da Visão geral da carteira
+    const [a, b] = await page.evaluate(() => [document.getElementById("emb23").getBoundingClientRect().top, document.getElementById("emb23ph").getBoundingClientRect().top]);
+    assert.ok(Math.abs(a - b) < 2, `posição ${a} × ${b}`);
+    // outro caso: o mesmo quadro muda de consolidação (mesma regra da V6)
+    await page.selectOption(".selcase", "C1-2426");
+    await page.waitForFunction(() => document.querySelector("#emb23 iframe").contentWindow.location.hash === "#/detalhe/CS-24099");
     const w = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
     assert.ok(w[0] <= w[1], `rolagem lateral: ${w}`);
     assert.deepEqual(erros, []);

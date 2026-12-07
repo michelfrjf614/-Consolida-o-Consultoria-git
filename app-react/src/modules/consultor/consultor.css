@@ -2697,3 +2697,6 @@
 /* React: o rótulo só para leitor de tela da coluna de ação fica preso à célula (senão escapa da rolagem da tabela) */
 .consultor th.st-act{position:relative}
 #arqOv .arqpg{flex:1;overflow:auto;background:#111317}
+/* Fluxograma da jornada (emb23 da V6) */
+.consultor .emb23{margin-top:0;z-index:0}.consultor .emb23ph{display:block}.consultor .emb23[hidden]{display:none}
+.consultor .emb23f{display:block;width:100%;height:240px;border:0;background:transparent}.consultor .emb23l{margin:12px 0}

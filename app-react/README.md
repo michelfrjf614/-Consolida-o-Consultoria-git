@@ -12,11 +12,32 @@ Conversão da página **Product Setup V6_23** (HTML de ~10 MB) para **React + Ty
 | Consultor | Início, Meus casos, Caso 360 (com a conferência de ativos), Relatório consolidado, Guias, Automações, Visão gerencial, OKRs | ✅ convertida |
 | Consultor | Novo caso: **Cliente**, **Envio em lote**, **Conferência de ativos**, **Relatório de agregação** (insights, Markowitz, rebalanceamento, incluir e excluir linhas, Relatório Estratégico) e **Envio** | ✅ convertida |
 | Consultor | Início: visões **Nova proposta** e **Hub** (Home Consultoria), **Mapa de integração** e **Desenho Arquitetural** | ✅ convertida |
-| Consultor | Fluxograma da jornada (Caso 360) — na V6 ele embute a própria página do Consolidador | pendente (vem com o Consolidador) |
-| Consolidador | Documentação, Fila, Detalhe, Revisão, Biblioteca de ativos, Classificação, Match, Atividades | pendente |
-| Insights | Visão Geral, Insights Gestão, OKR, Qualidade da IA | pendente |
+| Consultor | Fluxograma da jornada e linha do tempo (Caso 360) — como na V6, é a página do Consolidador embutida | ✅ página da V6 |
+| Consolidador | Document Manager, Fila, Detalhe, Revisão, Classificação - Regra, Score - Regra, Equalizer, Teste de classificação, Atividades | ✅ página da V6 (ver abaixo) |
+| Insights | Visão Geral, Insights Gestão, OKR, Qualidade da IA | ✅ página da V6 (ver abaixo) |
 
-As telas pendentes já aparecem no menu e mostram o inventário; cada uma vira React em etapas seguintes.
+“Página da V6” quer dizer que a página original roda dentro do app, sem ter sido reescrita em React.
+
+### Consolidador e Insights (página da V6)
+
+- Na V6, o Consolidador é uma página única de ~5,8 MB (com Insights dentro dela) feita de várias camadas de script,
+  com sub-páginas próprias em quadros (Document Manager, Atividades, Teste de classificação, regras). Ela roda aqui
+  como na V6: num quadro (`iframe srcdoc`), com o mesmo HTML, CSS, script e dados de demonstração.
+- O código vem de `src/modules/consolidador/v6/consolidadorV6.ts` e `consultorV6.ts`, **gerados por script** a partir
+  da V6 e baixados só quando a tela é aberta. **O número da conta do extrato real BTG foi retirado** de todos os níveis
+  (inclusive dos sub-documentos em base64); onde ele era o código de um cliente de exemplo, virou `0000000`, e o nome
+  do arquivo virou `btg-posicao-consolidada-exemplo.pdf`. O teste no navegador confere que nenhum quadro traz o número.
+  O cliente de exemplo ligado ao extrato real foi renomeado para **“Cliente Exemplo BTG”**. As posições desse extrato
+  que aparecem nas telas são as mesmas do PDF de exemplo já autorizado em `public/referencias/`.
+- `v6/PaginaV6.tsx` faz o papel da “página unificada” da V6: liga as abas do app às telas da página, entrega o extrato
+  de exemplo (`public/referencias/`) quando a página pede, e mantém o Consultor da V6 num quadro oculto
+  (`#pane-consultor`), de onde o Detalhe e os Insights leem o Caso 360, a Visão gerencial e os OKRs.
+- Diferença documentada: na V6, abrir “Classificação - Regra” leva o Teste de classificação para dentro dela e abrir
+  “Score - Regra” em seguida o descarta (a tela do Teste fica em branco). Aqui, nesse caso, a página é reaberta direto
+  no Teste de classificação.
+- No celular, essas telas ficam como na V6 (a página não foi feita para telas estreitas).
+- **Fluxograma da jornada** do Caso 360 (`consultor/Jornada.tsx`): como na V6, é a mesma página do Consolidador,
+  aberta no detalhe da consolidação do caso e posicionada logo abaixo da Visão geral da carteira.
 O inventário fica em `src/modules/inventario.ts`.
 
 ### Como o Consultor foi convertido

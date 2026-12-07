@@ -316,3 +316,11 @@
 .minv small {
   color: var(--m-muted);
 }
+
+/* Páginas da V6 em quadro (Consolidador e Insights): ocupam a largura toda e o resto da altura da tela. */
+.modpage.v6mod { padding: 10px 0 0; min-height: 0; }
+.modpage.v6mod > .subtabs { max-width: none; padding: 0 16px; margin-bottom: 10px; }
+.modpage.v6mod > * { max-width: none; }
+.v6wrap { height: calc(100dvh - 49px - 52px); min-height: 420px; }
+.v6frame { display: block; width: 100%; height: 100%; border: 0; background: #f5f5f3; }
+.v6load { padding: 24px 16px; }

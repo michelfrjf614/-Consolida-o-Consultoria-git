@@ -3,7 +3,8 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { Shell } from "./shell/Shell";
 import { Futuro } from "./modules/futuro/Futuro";
-import { Consolidador } from "./modules/consolidador/Consolidador";
+import { Consolidador, Insights, TelaV6Rota } from "./modules/consolidador/Consolidador";
+import { TELAS_CONSOLIDADOR } from "./modules/consolidador/v6/PaginaV6";
 import { Pendente } from "./modules/pendente/Pendente";
 import { ConsultorShell } from "./modules/consultor/ConsultorShell";
 import { Inicio } from "./modules/consultor/Inicio";
@@ -39,9 +40,10 @@ createRoot(document.getElementById("root")!).render(
           <Route path="consolidador" element={<Consolidador />}>
             <Route index element={<Navigate to="leitura" replace />} />
             <Route path="leitura" element={<Suspense fallback={<p className="mmut">Carregando o leitor de PDF…</p>}><LeituraExtrato /></Suspense>} />
-            <Route path="*" element={<Pendente modulo="consolidador" embutido />} />
+            <Route path=":tela" element={<TelaV6Rota telas={TELAS_CONSOLIDADOR} base="/consolidador" titulo="Consolidador" />} />
           </Route>
-          <Route path="insights/*" element={<Pendente modulo="insights" />} />
+          <Route path="insights" element={<Navigate to="/insights/visao" replace />} />
+          <Route path="insights/:tela" element={<Insights />} />
           <Route path="futuro" element={<Futuro />} />
           <Route path="*" element={<Navigate to="/consultor" replace />} />
         </Route>

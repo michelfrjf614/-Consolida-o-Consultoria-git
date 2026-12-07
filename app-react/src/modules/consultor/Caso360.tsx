@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router";
 import { CASES, INST } from "./data";
+import { Jornada } from "./Jornada";
 import { useConsultor } from "./ConsultorShell";
 import { norm } from "./logic";
 import { stNum } from "./SmartTable";
@@ -92,6 +93,7 @@ export function Caso360() {
       {!novo && !data && !erro && <div className="panel empty">Carregando o caso…</div>}
       {novo?.conf ? <CasoView key={id} d={casoDe(novo.conf, novo)} onReport={() => go("relatorio")} toast={toast} />
         : data && <CasoView key={id} d={data} onReport={() => go("relatorio")} toast={toast} />}
+      <Jornada casoId={id} />
     </>
   );
 }
@@ -489,7 +491,10 @@ export function CasoView({ d, onReport, toast, edit, bare, mg }: { d: CasoData; 
               dangerouslySetInnerHTML={{ __html: d.afterConf[0].replace(/^<section[^>]*>/, "").replace(/<\/section>\s*$/, "").replace('aria-expanded="false"', `aria-expanded="${pctOpen}"`) }}
             />
           )}
+          {/* lugar do Fluxograma da jornada (V6: logo abaixo da Visão geral da carteira) */}
+          {!edit && !bare && d.afterConf[0] && <div id="emb23ph" className="emb23ph mt" aria-hidden="true" />}
       </Wrap>
+      {!edit && !bare && !d.afterConf[0] && <div id="emb23ph" className="emb23ph mt" aria-hidden="true" />}
       <Html html={d.c360} onAct={onAct} />
       {chat && d.chat && (
         <div onClick={(e) => { const a = (e.target as HTMLElement).closest<HTMLElement>("[data-act]"); if (a) onAct(a.dataset.act!, a); }} dangerouslySetInnerHTML={{ __html: d.chat }} />
