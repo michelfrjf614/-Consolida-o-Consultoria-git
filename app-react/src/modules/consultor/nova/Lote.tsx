@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { INST } from "../data";
 import { InstIcon } from "../Apoio";
 import { useConsultor } from "../ConsultorShell";
+import { aplicarLote } from "./Conferencia";
 import { SmartTable, type Col } from "../SmartTable";
 import { bulk, mut } from "./estado";
 import { ERR_GUIDE, MOEDAS, bulkAdd, bulkClear, bulkSim, clsIss, fmtSize, guessDoc, issuesOf, moedaDe, setToast } from "./lote";
@@ -133,7 +134,7 @@ export function Lote({ w }: { w: Wiz }) {
         <div className="wfoot">
           <button className="btn" onClick={() => { mut((x) => { x.step = 1; }); window.scrollTo(0, 0); }}>Voltar para Cliente</button>
           <span className="info">{er ? er + " com erro fica(m) de fora · " : ""}{usable} pronto(s) para o pacote</span>
-          <button className="btn pri" data-act="bulk-apply" onClick={() => { mut((x) => { x.step = 3.7; }); window.scrollTo(0, 0); }}>Próximo: conferência de ativos</button>
+          <button className="btn pri" data-act="bulk-apply" onClick={() => aplicarLote(w, toast)}>Próximo: conferência de ativos</button>
         </div>
       </section>
     </>

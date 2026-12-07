@@ -4,19 +4,24 @@
  * Blocos só de exibição (cabeçalho, prévia, visão geral, relatório gerado, conversa) usam a marcação original. */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router";
-import { CASES } from "./data";
+import { CASES, INST } from "./data";
 import { useConsultor } from "./ConsultorShell";
 import { norm } from "./logic";
 import { stNum } from "./SmartTable";
+import { NOVOS } from "./nova/estado";
+import { CLASSES, MXC, casoDe, type CasoData, type Cell, type Draft, type Row } from "./nova/conf";
 
-interface Cell { c: string; tip: string; tit: string; v: string | null; it: string; dis: boolean; ph: string; h: string | null }
-interface Row { aid: string; cls: string; html: string | null; cells: Cell[] | null }
-interface ColDef { k: string; l: string; cls: string; f: { t: "sel"; o: string[] } | { t: "in"; ph: string } | null }
-interface CasoData {
-  headHtml: string; kpiHtml: string; cols: ColDef[]; rows: Row[]; foot: string; confTop: string[]; afterConf: string[];
-  c360: string; files: { v: string; t: string }[]; pv: Record<string, string>; legs: string; gen: string; chat: string;
+/** Modo de edição (Conferência do Novo caso). Sem ele a tabela fica só leitura, como no Caso 360. */
+export interface EditApi {
+  onEdit: (aid: string, k: string, v: string) => void;
+  onAct: (act: string, el: HTMLElement) => boolean;
+  draft: Draft; miss: string[];
+  onDraft: (k: string, v: string) => void;
+  onAdd: () => void;
+  onPick: (aids: string[], v: boolean) => void;
 }
 
+export type { CasoData };
 const cache = new Map<string, CasoData>();
 const textOf = (html: string) => {
   const d = document.createElement("div");
@@ -58,7 +63,9 @@ export function Caso360() {
   const [data, setData] = useState<CasoData | null>(cache.get(id) ?? null);
   const [erro, setErro] = useState("");
 
+  const novo = NOVOS.get(id);
   useEffect(() => {
+    if (novo) return;
     if (cache.has(id)) { setData(cache.get(id)!); return; }
     setData(null);
     let vivo = true;
@@ -79,14 +86,15 @@ export function Caso360() {
           </select>
         </label>
       </div>
-      {erro && <div className="panel empty">{erro}</div>}
-      {!data && !erro && <div className="panel empty">Carregando o caso…</div>}
-      {data && <CasoView key={id} d={data} onReport={() => go("relatorio")} toast={toast} />}
+      {!novo && erro && <div className="panel empty">{erro}</div>}
+      {!novo && !data && !erro && <div className="panel empty">Carregando o caso…</div>}
+      {novo?.conf ? <CasoView key={id} d={casoDe(novo.conf, novo)} onReport={() => go("relatorio")} toast={toast} />
+        : data && <CasoView key={id} d={data} onReport={() => go("relatorio")} toast={toast} />}
     </>
   );
 }
 
-function CasoView({ d, onReport, toast }: { d: CasoData; onReport: () => void; toast: (t: string, s?: string) => void }) {
+export function CasoView({ d, onReport, toast, edit, bare }: { d: CasoData; onReport: () => void; toast: (t: string, s?: string) => void; edit?: EditApi; bare?: boolean }) {
   const assets = d.rows.filter((r) => r.cells) as (Row & { cells: Cell[] })[];
   const N = assets.length;
   const cols = d.cols.slice(1); // a coluna de seleção fica oculta no modo só leitura
@@ -170,6 +178,7 @@ function CasoView({ d, onReport, toast }: { d: CasoData; onReport: () => void; t
   const total = vis.reduce((s, k) => s + parseMoney(txt[k]![iTot] ?? ""), 0);
 
   const onAct = (act: string, el: HTMLElement) => {
+    if (edit?.onAct(act, el)) return;
     switch (act) {
       case "chat-open": setChat(true); break;
       case "chat-close": case "chat-min": setChat(false); break;
@@ -221,12 +230,19 @@ function CasoView({ d, onReport, toast }: { d: CasoData; onReport: () => void; t
     const r = assets[k]!;
     const cur = fileOf(r) === file;
     return (
-      <tr key={r.aid} data-aid={r.aid} className={[r.cls.replace(/\bpvcur\b/, "").trim(), cur ? "pvcur" : "", blink === r.aid ? "blink" : ""].filter(Boolean).join(" ")}>
+      <tr key={r.aid} data-aid={r.aid} className={[r.cls.replace(/\bpvcur\b/, "").trim(), cur ? "pvcur" : "", blink === r.aid ? "blink" : ""].filter(Boolean).join(" ") || undefined}>
+        {edit && (
+          <td className="selc actc">
+            {r.cells[0]!.h ? <><input readOnly tabIndex={-1} type="checkbox" className="rsel" checked={false} onChange={() => {}} aria-label={`Selecionar ${r.nm ?? ""}`} /><span dangerouslySetInnerHTML={{ __html: r.cells[0]!.h }} /></>
+              : <input type="checkbox" className="rsel" data-rsel={r.aid} checked={!!r.pk} aria-label={`Selecionar ${r.nm ?? ""}`} onChange={(e) => edit.onPick([r.aid], e.target.checked)} />}
+          </td>
+        )}
         {order.map((i) => {
           const c = r.cells[i + 1]!;
           const ro = { readOnly: true, "data-ro": "1" } as const;
           let inner: React.ReactNode;
           if (c.h != null) inner = <span style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: c.h }} />;
+          else if (edit) inner = <EdCell c={c} onEdit={edit.onEdit} />;
           else if (c.it.startsWith("sel:")) inner = <select data-f={c.it.slice(4)} value={c.v ?? ""} disabled={false} tabIndex={-1} aria-readonly="true" data-ro="1" onChange={() => {}}><option>{c.v}</option></select>;
           else {
             const [type, f] = c.it.split(":");
@@ -257,7 +273,7 @@ function CasoView({ d, onReport, toast }: { d: CasoData; onReport: () => void; t
         const sum = sub.reduce((s, k) => s + parseMoney(txt[k]![iTot] ?? ""), 0);
         body.push(
           <tr key={"g" + p} className={"grow lv" + lv}>
-            <td colSpan={C}>
+            <td colSpan={C + (edit ? 1 : 0)}>
               <button className="gtog" aria-expanded={open} style={{ paddingLeft: 10 + lv * 22 }} onClick={() => setGOpen((o) => ({ ...o, [p]: !open }))}>
                 <span className="gch" aria-hidden="true">{open ? "▾" : "▸"}</span>
                 <em>{ki === iInst ? "Instituição" : "Classificação"}</em>
@@ -280,8 +296,7 @@ function CasoView({ d, onReport, toast }: { d: CasoData; onReport: () => void; t
     <>
       <Html html={d.headHtml} onAct={onAct} />
       <Html html={d.kpiHtml} onAct={onAct} />
-      <section className="c360conf" aria-label="Conferência de ativos do caso">
-        <div className="wiz wide">
+      <Wrap bare={bare}>
           <div className="dhero slim">
             <h3>Conferência de ativos</h3>
             <p>Ativos extraídos dos arquivos do lote. Compare com o documento original, ajuste o que for preciso e salve quando quiser.</p>
@@ -311,8 +326,8 @@ function CasoView({ d, onReport, toast }: { d: CasoData; onReport: () => void; t
               }} dangerouslySetInnerHTML={{ __html: d.pv[file] || "" }} />
             </section>
             <section className="panel" style={{ minWidth: 0 }}>
-              <Html html={d.confTop[0] || ""} />
-              <Html html={d.confTop[1] || ""} />
+              <Html html={(d.confTop[0] || "").replace("__VIS__", String(vis.length))} onAct={onAct} />
+              <Html html={d.confTop[1] || ""} onAct={onAct} />
               <div className="tbar">
                 <span id="atCount" className="muted">Mostrando {vis.length} de {N} ativo(s)</span>
                 <span className="atinst" id="atInst" aria-label="Ativos por instituição">
@@ -345,6 +360,10 @@ function CasoView({ d, onReport, toast }: { d: CasoData; onReport: () => void; t
                 <table className="tbl atbl" ref={tblRef}>
                   <thead>
                     <tr>
+                      {edit && (() => {
+                        const pick = vis.filter((k) => !assets[k]!.cells[0]!.h), n = pick.filter((k) => assets[k]!.pk).length;
+                        return <th className="selc"><input type="checkbox" className="rsel-all" checked={!!pick.length && n === pick.length} ref={(el) => { if (el) el.indeterminate = n > 0 && n < pick.length; }} aria-label="Selecionar todos os ativos exibidos" onChange={(e) => edit.onPick(pick.map((k) => assets[k]!.aid), e.target.checked)} /></th>;
+                      })()}
                       {order.map((i) => {
                         const c = cols[i]!, on = sort?.i === i;
                         return (
@@ -378,12 +397,13 @@ function CasoView({ d, onReport, toast }: { d: CasoData; onReport: () => void; t
                   <tbody id="atBody">
                     {body}
                     {vis.length === 0 && (
-                      <tr className="st-empty"><td colSpan={C} className="empty">Nenhum ativo com esses filtros. <button className="linkbtn" onClick={() => { setQ({}); setInsts([]); setTit(""); setLowOnly(false); setEnrOnly(false); }}>Limpar filtros</button></td></tr>
+                      <tr className="st-empty"><td colSpan={C + (edit ? 1 : 0)} className="empty">Nenhum ativo com esses filtros. <button className="linkbtn" onClick={() => { setQ({}); setInsts([]); setTit(""); setLowOnly(false); setEnrOnly(false); }}>Limpar filtros</button></td></tr>
                     )}
+                    {edit && <DraftRow order={order} cols={cols} edit={edit} />}
                   </tbody>
                   <tfoot>
                     <tr>
-                      <td colSpan={Math.max(1, order.indexOf(iTot))}><b>Total exibido</b></td>
+                      <td colSpan={Math.max(1, order.indexOf(iTot) + (edit ? 1 : 0))}><b>Total exibido</b></td>
                       <td className="num"><b id="assetsTotal">{brl2(total)}</b></td>
                       {C - order.indexOf(iTot) - 1 > 0 && <td colSpan={C - order.indexOf(iTot) - 1}></td>}
                     </tr>
@@ -438,8 +458,7 @@ function CasoView({ d, onReport, toast }: { d: CasoData; onReport: () => void; t
               dangerouslySetInnerHTML={{ __html: d.afterConf[0].replace(/^<section[^>]*>/, "").replace(/<\/section>\s*$/, "").replace('aria-expanded="false"', `aria-expanded="${pctOpen}"`) }}
             />
           )}
-        </div>
-      </section>
+      </Wrap>
       <Html html={d.c360} onAct={onAct} />
       {chat && d.chat && (
         <div onClick={(e) => { const a = (e.target as HTMLElement).closest<HTMLElement>("[data-act]"); if (a) onAct(a.dataset.act!, a); }} dangerouslySetInnerHTML={{ __html: d.chat }} />
@@ -455,7 +474,7 @@ function CasoView({ d, onReport, toast }: { d: CasoData; onReport: () => void; t
               </div>
               <button className="mdx" aria-label="Fechar" onClick={() => setMd(false)}>×</button>
             </div>
-            <p className="mdnone">Este arquivo é do lote de exemplo e não passou pelo OCR. Envie o PDF real no Envio em lote para ver o Markdown dele aqui.</p>
+            {d.mds?.[file] ? <pre className="mdpre" style={{ whiteSpace: "pre-wrap", maxHeight: "60vh", overflow: "auto", fontSize: 12 }}>{d.mds[file]}</pre> : <p className="mdnone">Este arquivo é do lote de exemplo e não passou pelo OCR. Envie o PDF real no Envio em lote para ver o Markdown dele aqui.</p>}
             <p className="mdtip">Troque o arquivo na lista do Documento original e clique no ícone de novo para ver o Markdown dele.</p>
           </div>
         </div>
@@ -470,6 +489,69 @@ function CasoView({ d, onReport, toast }: { d: CasoData; onReport: () => void; t
       )}
     </>
   );
+}
+
+function Wrap({ bare, children }: { bare?: boolean; children: React.ReactNode }) {
+  if (bare) return <>{children}</>;
+  return (
+    <section className="c360conf" aria-label="Conferência de ativos do caso">
+      <div className="wiz wide">{children}</div>
+    </section>
+  );
+}
+
+/** Campo editável: mostra o texto digitado enquanto tem foco e grava a cada alteração. */
+function EdCell({ c, onEdit }: { c: Cell; onEdit: EditApi["onEdit"] }) {
+  const [txt, setTxt] = useState<string | null>(null);
+  const [type, f] = c.it.split(":") as [string, string];
+  const aid = c.aid ?? "";
+  const lab = `${f} de ${aid}`;
+  if (type === "sel") {
+    return (
+      <select data-asset={aid} data-f={f} value={c.v ?? ""} disabled={c.dis || c.ro} aria-label={lab} onChange={(e) => onEdit(aid, f, e.target.value)}>
+        {(c.o ?? [c.v ?? ""]).map((o) => <option key={o} value={o}>{o === "" && f === "mcls" ? "Definir classe…" : o}</option>)}
+      </select>
+    );
+  }
+  const val = txt ?? c.v ?? "";
+  return (
+    <input type={type === "number" ? "number" : type === "date" ? "date" : "text"} data-asset={aid} data-f={f} value={val} placeholder={c.ph} disabled={c.dis}
+      readOnly={c.ro} tabIndex={c.ro ? -1 : undefined} inputMode={c.m || type === "number" ? "decimal" : undefined} step={type === "number" ? "any" : undefined} aria-label={lab}
+      onFocus={() => { if (!c.ro) setTxt(c.v ?? ""); }}
+      onBlur={() => setTxt(null)}
+      onChange={(e) => { if (c.ro) return; setTxt(e.target.value); onEdit(aid, f, e.target.value); }} />
+  );
+}
+
+/** Linha para incluir um ativo (draftRow da V6_23). */
+function DraftRow({ order, cols, edit }: { order: number[]; cols: CasoData["cols"]; edit: EditApi }) {
+  const d = edit.draft, miss = (k: string) => (edit.miss.includes(k) ? " miss" : "");
+  const MON = ["vlEm", "vlCo", "preco", "total"];
+  const lab = (k: string) => `Novo ativo: ${({ inst: "instituição", cod: "Código", classe: "classificação", mcls: "classe da matriz", qtd: "quantidade" } as Record<string, string>)[k] ?? (cols.find((c) => c.k === k)?.l || k)}`;
+  const cell = (k: string) => {
+    const v = d[k] == null ? "" : String(d[k]);
+    if (k === "conta") return <td key={k}></td>;
+    if (k === "inst") return <td key={k} className={"w-inst" + miss(k)}><select data-draft="inst" aria-label={lab(k)} value={v} onChange={(e) => edit.onDraft(k, e.target.value)}><option value="">Instituição…</option>{Object.keys(INST).map((x) => <option key={x} value={x}>{INST[x]!.n}</option>)}</select></td>;
+    if (k === "classe") return <td key={k} className={"w-cls" + miss(k)}><select data-draft="classe" aria-label={lab(k)} value={v} onChange={(e) => edit.onDraft(k, e.target.value)}><option value="">Classificação…</option>{CLASSES.map((x) => <option key={x}>{x}</option>)}</select></td>;
+    if (k === "mcls") return <td key={k} className="w-mcls"><select data-draft="mcls" aria-label={lab(k)} value={v} onChange={(e) => edit.onDraft(k, e.target.value)}><option value="">Definir classe…</option>{MXC.map((x) => <option key={x}>{x}</option>)}</select></td>;
+    if (k === "dtEm" || k === "dtCo") return <td key={k} className={"w-dt" + miss(k)}><input type="date" data-draft={k} aria-label={lab(k)} value={v} onChange={(e) => edit.onDraft(k, e.target.value)} /></td>;
+    if (k === "qtd") return <td key={k} className={"w-num" + miss(k)}><input type="number" step="any" inputMode="decimal" data-draft={k} placeholder="0" aria-label={lab(k)} value={v} onChange={(e) => edit.onDraft(k, e.target.value)} /></td>;
+    if (MON.includes(k)) return <td key={k} className={"w-num" + miss(k)}><DraftMoney k={k} v={d[k]} lab={lab(k)} onDraft={edit.onDraft} /></td>;
+    const ph = ({ cod: "Código", cnpj: "00.000.000/0000-00", ctip: "CTIP", isin: "ISIN", nome: "Nome do ativo" } as Record<string, string>)[k] ?? cols.find((c) => c.k === k)?.l ?? "";
+    const cls = ({ cod: "w-ct", cnpj: "w-id", ctip: "w-ct", isin: "w-id", nome: "w-nome" } as Record<string, string>)[k] ?? "w-mx";
+    return <td key={k} className={cls + miss(k)}><input type="text" data-draft={k} placeholder={ph} aria-label={lab(k)} value={v} onChange={(e) => edit.onDraft(k, e.target.value)} /></td>;
+  };
+  return (
+    <tr className="draft" id="draft1">
+      <td className="selc actc"><button className="rowbtn add" aria-label="Incluir este ativo e abrir nova linha" title="Salvar esta linha e abrir outra" onClick={edit.onAdd}>+</button></td>
+      {order.map((i) => cell(cols[i]!.k))}
+    </tr>
+  );
+}
+function DraftMoney({ k, v, lab, onDraft }: { k: string; v: unknown; lab: string; onDraft: EditApi["onDraft"] }) {
+  const [txt, setTxt] = useState<string | null>(null);
+  const shown = txt ?? (v === "" || v == null ? "" : "R$ " + (+v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  return <input type="text" inputMode="decimal" data-money="1" data-draft={k} placeholder="R$ 0,00" aria-label={lab} value={shown} onBlur={() => setTxt(null)} onChange={(e) => { setTxt(e.target.value); onDraft(k, e.target.value); }} />;
 }
 
 function PdfIco() {

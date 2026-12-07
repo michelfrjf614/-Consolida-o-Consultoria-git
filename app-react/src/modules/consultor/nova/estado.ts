@@ -2,6 +2,9 @@
 import { useSyncExternalStore } from "react";
 import type { Bulk, Wiz } from "./tipos";
 
+/** Casos criados pelo Novo caso nesta sessão: o Caso 360 mostra a conferência enviada. */
+export const NOVOS = new Map<string, Wiz>();
+
 export const ROTEIRO_TPL = "Roteiro:\n    Objetivo da consolidação: \n    Instituições citadas pelo cliente: \n    Offshore e moeda de apresentação: \n    Bens não financeiros: \n    Prazos e expectativas: \n    Observações: ";
 export const EMAIL_AVISOS = "gabriel.bordes@nord.com.br";
 

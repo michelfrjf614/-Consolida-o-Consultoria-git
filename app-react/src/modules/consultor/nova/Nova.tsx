@@ -2,7 +2,9 @@
 import { useConsultor } from "../ConsultorShell";
 import { Cliente } from "./Cliente";
 import { Lote } from "./Lote";
-import { mut, useWiz } from "./estado";
+import { Conferencia, aplicarLote, confManual } from "./Conferencia";
+import { Envio } from "./Envio";
+import { mut, useWiz, wiz } from "./estado";
 
 const FLOW: [number, string, string, string][] = [
   [1, "1", "Cliente", "quem é"],
@@ -18,7 +20,13 @@ export function Nova() {
   const cur = FLOW.findIndex(([v]) => v === w.step);
   const pk = w.sent ? 100 : PRONTO[w.step] ?? 0;
   const needConf = (v: number) => [3.7, 3.8, 6].includes(v) && !w.conf;
-  const goto = (v: number) => { mut((x) => { x.step = v; }); window.scrollTo(0, 0); };
+  const { toast } = useConsultor();
+  const goto = async (v: number) => {
+    if (v === 3.7 && !w.conf) { await aplicarLote(w, toast); if (wiz().conf) return; await confManual(w); }
+    else if ((v === 3.8 || v === 6) && !w.conf) await confManual(w);
+    mut((x) => { x.step = v; });
+    window.scrollTo(0, 0);
+  };
   return (
     <div className="wiz wide ">
       <div className="panel" style={{ padding: 6 }}>
@@ -37,13 +45,13 @@ export function Nova() {
         <div className="ready"><small>Pacote pronto</small><b>{pk}%</b><small className="muted">{pk / 25} de 4 etapas concluídas</small><div className="bar"><i style={{ width: pk + "%" }} /></div></div>
       </div>
       <div>
-        {w.step === 1 ? <Cliente w={w} /> : w.step === 3.5 ? <Lote w={w} /> : <EmConversao step={w.step} />}
+        {w.step === 1 ? <Cliente w={w} /> : w.step === 3.5 ? <Lote w={w} /> : w.step === 3.7 && w.conf ? <Conferencia w={w} /> : w.step === 6 ? <Envio w={w} /> : <EmConversao step={w.step} />}
       </div>
     </div>
   );
 }
 
-/** Etapas 3 a 5 ainda não convertidas: a tela diz isso em vez de simular um resultado. */
+/** Etapa 4 ainda não convertida: a tela diz isso em vez de simular um resultado. */
 function EmConversao({ step }: { step: number }) {
   const { go } = useConsultor();
   const nome = FLOW.find(([v]) => v === step)?.[2] ?? "Etapa";

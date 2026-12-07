@@ -226,4 +226,93 @@ for (const [nome, device] of [["celular", devices["Pixel 7"]], ["computador", de
     assert.deepEqual(erros, []);
     await ctx.close();
   });
+
+  test(`${nome}: Consultor — Novo caso: conferência de ativos e envio`, async () => {
+    const ctx = await browser.newContext({ ...device });
+    const page = await ctx.newPage();
+    const erros = [];
+    page.on("pageerror", (e) => erros.push(e.message));
+    await page.goto(BASE + "/consultor/nova");
+    await page.click("button:has-text('Consultoria XP') >> nth=0");
+    await page.fill("#clientq", "marina");
+    await page.click("#clist button >> nth=0");
+    await page.click(".wfoot button:has-text('Continuar')");
+    await page.click("button.simbtn");
+    await page.waitForSelector("#toast.show >> text=Processamento de arquivos em lote concluído", { timeout: 20000 });
+    await page.click("[data-act=bulk-apply]");
+    await page.waitForSelector("#atBody tr[data-aid]");
+    // mesmos ativos e regras da V6_23: 18 dos extratos + 8 das contas XP (travadas)
+    assert.equal(await page.locator("#atBody tr[data-aid]").count(), 26);
+    assert.equal(await page.locator("#atBody tr.locked").count(), 8);
+    assert.equal(await page.textContent("#lowN"), "7");
+    assert.match(await page.textContent(".mxsum summary"), /26 com obrigatório faltando.*1 lacuna/);
+    assert.equal(await page.getAttribute("#atBody tr[data-aid=a3] td.lowc input[data-f=vlCo]", "value"), "R$ 14.102,50");
+    assert.equal(await page.locator("#atBody tr.locked input[data-f=nome]").first().evaluate((i) => i.readOnly), true);
+    // edição: corrigir a quantidade tira o destaque e recalcula o total
+    await page.fill("#atBody tr[data-aid=a13] input[data-f=qtd]", "100");
+    assert.equal(await page.inputValue("#atBody tr[data-aid=a13] input[data-f=total]"), "R$ 321,00");
+    assert.equal(await page.textContent("#lowN"), "6");
+    assert.match(await page.textContent("#saveState"), /não salvas/);
+    // inclusão: "+ Adicionar ativo" leva à linha nova, que pede os campos obrigatórios
+    await page.click("[data-act=add-asset1]");
+    await page.locator("#draft1 .rowbtn.add").dispatchEvent("click");
+    await page.waitForSelector("#toast.show >> text=Complete a linha");
+    await page.selectOption("#draft1 select[data-draft=inst]", "safra");
+    await page.fill("#draft1 input[data-draft=cod]", "TESTE1");
+    await page.fill("#draft1 input[data-draft=nome]", "CDB Teste 100% CDI · 2030");
+    await page.selectOption("#draft1 select[data-draft=classe]", "Renda fixa");
+    await page.fill("#draft1 input[data-draft=qtd]", "10");
+    await page.fill("#draft1 input[data-draft=preco]", "1000");
+    await page.click("[data-act=add-asset1]");
+    await page.locator("#draft1 .rowbtn.add").dispatchEvent("click");
+    await page.waitForSelector("#toast.show >> text=Ativo incluído");
+    assert.equal(await page.locator("#atBody tr[data-aid]").count(), 27);
+    await page.locator("#atBody tr[data-aid=a1] .rsel").dispatchEvent("click");
+    await page.click("[data-act=assets-save]");
+    assert.match(await page.textContent("#saveState"), /Salvo às/);
+    // envio
+    await page.click("ol.stepper button[data-s='6']");
+    const env = await page.textContent("section.envio");
+    assert.match(env, /18 de 19 ativos dos extratos não foram marcados como revisados/);
+    assert.match(env, /Ativos editados\s*1/);
+    assert.match(env, /Ativos incluídos manualmente\s*1/);
+    await page.click("[data-act=send-agg]");
+    await page.waitForSelector(".sentov .num");
+    const id = (await page.textContent(".sentov .num")).trim();
+    assert.match(id, /^C1-\d+$/);
+    await page.click(".sentov [data-sx=close]");
+    const row = page.locator("tr.flash");
+    assert.match(await row.textContent(), /Marina Duarte.*Em consolidação.*Julia Domeles/);
+    await row.click();
+    await page.waitForSelector("#atBody tr[data-aid]");
+    assert.equal(await page.locator("#atBody tr[data-aid]").count(), 27);
+    const w = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+    assert.ok(w[0] <= w[1], `rolagem lateral: ${w}`);
+    assert.deepEqual(erros, []);
+    await ctx.close();
+  });
+
+  test(`${nome}: Consultor — Novo caso: extrato real na conferência`, async () => {
+    const ctx = await browser.newContext({ ...device });
+    const page = await ctx.newPage();
+    const erros = [];
+    page.on("pageerror", (e) => erros.push(e.message));
+    await page.goto(BASE + "/consultor/nova");
+    await page.click("button:has-text('Consultoria XP') >> nth=0");
+    await page.fill("#clientq", "marina");
+    await page.click("#clist button >> nth=0");
+    await page.click(".wfoot button:has-text('Continuar')");
+    await page.click(".refc-b");
+    await page.waitForSelector(".uplist li.st-ok", { timeout: 30000 });
+    await page.click("[data-act=bulk-apply]");
+    await page.waitForSelector("#atBody tr[data-aid]", { timeout: 30000 });
+    // só o que o leitor de PDF encontrou, sem ativos de demonstração; as contas XP continuam
+    const btg = await page.locator("#atBody tr[data-aid^=m]").count();
+    assert.ok(btg > 0, "nenhum ativo lido do extrato");
+    assert.equal(await page.locator("#atBody tr[data-aid^=a]").count(), 0);
+    assert.equal(await page.locator("#atBody tr[data-aid^=m] td.lowc").count(), 0);
+    assert.equal(await page.locator("#pvBody object.pvobj").count(), 1);
+    assert.deepEqual(erros, []);
+    await ctx.close();
+  });
 }
