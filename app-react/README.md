@@ -11,7 +11,7 @@ Conversão da página **Product Setup V6_23** (HTML de ~10 MB) para **React + Ty
 | Consolidador do Futuro | Pilares 1, 2 e 3 completos, com todas as interações | ✅ convertida |
 | Consultor | Início, Meus casos, Caso 360 (com a conferência de ativos), Relatório consolidado, Guias, Automações, Visão gerencial, OKRs | ✅ convertida |
 | Consultor | Novo caso: etapas **Cliente**, **Envio em lote**, **Conferência de ativos** e **Envio** (abre o caso em Meus casos) | 🟡 em conversão |
-| Consultor | Novo caso (Relatório de agregação; Visão geral da carteira na conferência), Relatório Estratégico, Fluxograma da jornada (Caso 360), visões “Nova proposta” e “Hub” do Início | pendente |
+| Consultor | Novo caso (Relatório de agregação), Relatório Estratégico, Fluxograma da jornada (Caso 360), visões “Nova proposta” e “Hub” do Início | pendente |
 | Consolidador | Documentação, Fila, Detalhe, Revisão, Biblioteca de ativos, Classificação, Match, Atividades | pendente |
 | Insights | Visão Geral, Insights Gestão, OKR, Qualidade da IA | pendente |
 
@@ -42,7 +42,8 @@ O inventário fica em `src/modules/inventario.ts`.
   Diferenças documentadas: (1) o lote de exemplo usa os ativos de demonstração da V6; **arquivos reais** passam pelo
   leitor de PDF do site (`src/pdf`) e só trazem o que foi lido de fato (nada de ativos fictícios), e o Markdown
   mostra o texto extraído; (2) ao focar um valor em R$ o campo mantém o texto formatado (a V6 trocava pelo número cru);
-  (3) a Visão geral da carteira abaixo da tabela ainda não foi convertida.
+  (3) a Visão geral da carteira (indicadores, cartões por instituição, percentuais e liquidez) é gerada aqui e o HTML
+  bate com o da V6; o destaque dos gráficos ao passar o mouse ainda não foi convertido.
 - **Envio**: mesmo resumo da V6 (revisados, editados, incluídos, excluídos, SLA e previsão). Enviar cria o caso
   (C1-próximo número, Julia Domeles, Em consolidação) na memória da sessão, destaca a linha em Meus casos e mostra o
   número do caso; o Caso 360 desse caso mostra a conferência enviada. O botão “Ver na Fila de Consolidação” avisa que

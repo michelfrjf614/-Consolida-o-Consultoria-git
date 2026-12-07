@@ -248,6 +248,11 @@ for (const [nome, device] of [["celular", devices["Pixel 7"]], ["computador", de
     assert.match(await page.textContent(".mxsum summary"), /26 com obrigatório faltando.*1 lacuna/);
     assert.equal(await page.getAttribute("#atBody tr[data-aid=a3] td.lowc input[data-f=vlCo]", "value"), "R$ 14.102,50");
     assert.equal(await page.locator("#atBody tr.locked input[data-f=nome]").first().evaluate((i) => i.readOnly), true);
+    // visão geral da carteira: tocar numa instituição filtra a tabela
+    assert.match(await page.textContent("#pctSec .ovk"), /R\$ 32\.865\.353,34/);
+    await page.click("#pctSec .ovif[data-v='Safra']");
+    assert.equal(await page.locator("#atBody tr[data-aid]").count(), 3);
+    await page.click("#atInst button.on");
     // edição: corrigir a quantidade tira o destaque e recalcula o total
     await page.fill("#atBody tr[data-aid=a13] input[data-f=qtd]", "100");
     assert.equal(await page.inputValue("#atBody tr[data-aid=a13] input[data-f=total]"), "R$ 321,00");

@@ -427,7 +427,7 @@ let d3n = 0;
 function shade(hex: string, f: number) { const n = parseInt(hex.slice(1), 16); const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.max(0, Math.min(255, Math.round(v * f)))); return `rgb(${c.join(",")})`; }
 function donut3d(segs: [string, number, string][], title: string) {
   const id = "d3n" + ++d3n, live = segs.filter((s) => s[1] > 0), tot = live.reduce((s, x) => s + x[1], 0) || 1, R = 72, SW = 32, CC = 2 * Math.PI * R;
-  const ring = (f: (c: string) => string, extra?: boolean) => { let off = 0; return live.map(([n, v, col]) => { const L = v / tot * CC, el = `<circle cx="105" cy="100" r="${R}" fill="none" stroke="${f(col)}" stroke-width="${SW}" stroke-dasharray="${L.toFixed(2)} ${(CC - L).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 105 100)">${extra ? `<title>${esc(n)}: ${pct1(v, tot)}</title>` : ""}</circle>`; off += L; return el; }).join(""); };
+  const ring = (f: (c: string) => string, extra?: boolean) => { let off = 0; return live.map(([n, v, col], k) => { const L = v / tot * CC, el = `<circle ${extra ? `class="d3seg" data-seg="${k}" ` : ""}cx="105" cy="100" r="${R}" fill="none" stroke="${f(col)}" stroke-width="${SW}" stroke-dasharray="${L.toFixed(2)} ${(CC - L).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 105 100)">${extra ? `<title>${esc(n)}: ${pct1(v, tot)}</title>` : ""}</circle>`; off += L; return el; }).join(""); };
   const depth = [10, 7, 4].map((dy, i) => `<g transform="translate(0 ${dy})">${ring((c) => shade(c, 0.42 + i * 0.08))}</g>`).join("");
   return `<svg viewBox="0 0 210 220" width="210" height="220" role="img" aria-label="Gráfico ${esc(title.toLowerCase())}"><defs>
     <linearGradient id="${id}g" gradientUnits="userSpaceOnUse" x1="0" y1="12" x2="0" y2="188"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".45" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
@@ -486,5 +486,66 @@ export function casoDe(C: Conf, w: Wiz): CasoData {
   const files = C.files.map((f, i) => { const k = A.filter((a) => a.file === f.id).length; return { v: f.id, t: `${i + 1}. ${f.name} · ${instN(f.inst)}${k ? ` · ${k} ativo${k === 1 ? "" : "s"}` : ""}` }; });
   const pv: Record<string, string> = {}, mds: Record<string, string> = {};
   C.files.forEach((f) => { pv[f.id] = preview(C, f, w); if (f.md) mds[f.id] = f.md; });
-  return { headHtml: "", kpiHtml: "", cols, rows, foot: "", confTop: [chead, mxSummary(A), chips, titq], afterConf: [], c360: "", files, pv, legs: "", gen: genReport(A, w), chat: "", mds };
+  return { headHtml: "", kpiHtml: "", cols, rows, foot: "", confTop: [chead, mxSummary(A), chips, titq], afterConf: [`<section class="panel mt" id="pctSec">${pctHTML(C, w)}</section>`], c360: "", files, pv, legs: "", gen: genReport(A, w), chat: "", mds };
+}
+
+/* ---------- Visão geral da carteira (overviewHTML + pctHTML da V6_23) ---------- */
+export const fmtShort = (n: number) => n >= 1e6 ? "R$ " + (n / 1e6).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " mi" : n >= 1e3 ? "R$ " + Math.round(n / 1e3).toLocaleString("pt-BR") + " mil" : fmtMoney(n) || "R$ 0,00";
+const LIQ: [string, string][] = [["D+0", "#1f1f1e"], ["D+1 a D+30", "#e2c11a"], ["Acima de D+30", "#8a8a84"], ["No vencimento", "#cfd0cb"]];
+export const liqOf = (a: CAsset) => {
+  const n = (a.nome || "") + " " + (a.cod || ""), c = a.classe || "";
+  if (/Caixa|Saldo/i.test(c + n) || /Selic/i.test(n)) return "D+0";
+  if (/Imóveis|Participações|Previdência/.test(c) || /Crédito|Previd/i.test(n)) return "Acima de D+30";
+  if (c === "Renda fixa" && !/Tesouro/i.test(n)) return "No vencimento";
+  if (c === "COE") return "No vencimento";
+  return "D+1 a D+30";
+};
+function pctBase(A: CAsset[]) {
+  const tot = sumA(A);
+  const by = (k: "classe" | "inst") => { const m: Record<string, number> = {}; A.forEach((a) => { m[a[k]] = (m[a[k]] || 0) + (+a.total || 0); }); return Object.entries(m).sort((x, y) => y[1] - x[1]); };
+  const usd = sumA(A.filter((a) => a.classe === "Offshore" || /usd/i.test(a.nome || "")));
+  type Seg = [string, number, string, string?];
+  const cls: Seg[] = by("classe").map(([c, v]) => [c, v, CLS_COLOR[c] || "#9aa0ad"]), ins: Seg[] = by("inst").map(([k, v]) => [instN(k), v, INST[k]?.c ?? "#9aa0ad", k]);
+  const moe: Seg[] = ([["Real (BRL)", tot - usd, "#2f6fd6"], ["Dólar (USD)", usd, "#e9c92b"]] as Seg[]).filter((s) => s[1] > 0);
+  const box = (title: string, segs: Seg[], k: string | null, center: string, sub: string) => `<div><h3>${title}</h3><div class="pcbox"><div class="d3wrap">${donut3d(segs as [string, number, string][], title)}<div class="d3c"><b>${center}</b><small>${sub}</small></div></div><div class="pleg">${segs.map((s) => { const inner = `<i style="background:${s[2]}"></i><span class="plname">${s[3] ? instIconHtml(s[3]) : ""}<span>${esc(s[0])}</span></span><em>${fmtMoney(s[1])}</em><b>${pct1(s[1], tot)}</b>`; return k ? `<button class="plrow" data-act="pct-filter" data-k="${k}" data-v="${esc(s[0])}" title="Filtrar a tabela por ${esc(s[0])}">${inner}</button>` : `<div class="plrow">${inner}</div>`; }).join("")}</div></div></div>`;
+  return `<h2>Percentual dos ativos</h2><p class="sub">Distribuição de ${fmtMoney(tot) || "R$ 0,00"} por classificação, instituição e moeda. Toque numa linha para filtrar a tabela.</p><div class="pctgrid">${box("Por classificação", cls, "classe", fmtShort(tot), `${cls.length} classes`)}${box("Por instituição", ins, "inst", String(ins.length), "instituições")}${box("Por moeda", moe, null, pct1(usd, tot), "em dólar")}</div>`;
+}
+export function pctHTML(C: Conf, w: Wiz) {
+  const A = C.assets, tot = sumA(A) || 0;
+  if (!A.length) return pctBase(A);
+  const fileConfOf = (fid: string | null) => { const f = w.bulk?.files.find((x) => x.id === fid); return f && typeof f.conf === "number" ? f.conf : null; };
+  const xpT = sumA(A.filter((a) => a.inst === "xp")), oth = tot - xpT;
+  const insts = [...new Set(A.map((a) => a.inst).filter((k) => k && INST[k]))];
+  const ext = insts.filter((k) => k !== "xp");
+  const nCls = new Set(A.map((a) => a.classe)).size;
+  const confs = C.files.map((f) => [f, fileConfOf(f.id)] as const).filter((x) => x[1] != null && A.some((a) => a.file === x[0].id));
+  const score = confs.length ? Math.round(confs.reduce((s, x) => s + (x[1] as number), 0) / confs.length) : null;
+  const lowA = A.filter((a) => Object.keys(a.low || {}).length).length;
+  const ring = (v: number) => { const r = 22, c = 2 * Math.PI * r, col = v >= 90 ? "#2f9e5b" : v >= 75 ? "#d99a00" : "#d23f31"; return `<svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="${r}" fill="none" stroke="var(--line2)" stroke-width="5"/><circle cx="28" cy="28" r="${r}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${c * v / 100} ${c}" transform="rotate(-90 28 28)"/><text x="28" y="33" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">${v}</text></svg>`; };
+  const nXp = new Set(A.filter((a) => a.inst === "xp").map((a) => a.acct || "x")).size;
+  const kpi = `<div class="ovk">
+    <div class="ovt dark"><small>Patrimônio total</small><b class="big">${fmtMoney(tot)}</b><span>${xpT ? `XP ${fmtShort(xpT)} · Outras IFs ${fmtShort(oth)}` : `Tudo fora da XP · ${insts.length} instituição(ões)`}</span></div>
+    <div class="ovt"><small>Ativos</small><b class="big">${A.length}</b><span>${nCls} classes de ativo</span></div>
+    <div class="ovt"><small>IFs identificadas</small><b class="mid">${ext.length} externa${ext.length === 1 ? "" : "s"}${insts.includes("xp") ? ` + ${nXp} conta${nXp > 1 ? "s" : ""} XP` : ""}</b><span>${insts.map((k) => esc(INST[k]!.n.split(" / ")[0])).join(" · ")}</span></div>
+    <div class="ovt score"><small>Score de leitura</small><div class="sc">${score != null ? ring(score) : '<b class="mid">—</b>'}<span><b class="${lowA ? "warn" : ""}">${lowA} ativo${lowA === 1 ? "" : "s"}</b> com baixa confiança de leitura<em>Média da confiança dos extratos lidos</em></span></div></div></div>`;
+  const by: Record<string, CAsset[]> = {};
+  A.forEach((a) => { const k = a.locked && a.acct ? "xp|" + a.acct : a.inst && INST[a.inst] ? a.inst : "_"; (by[k] = by[k] || []).push(a); });
+  const cards = Object.entries(by).sort((x, y) => (+y[0].startsWith("xp|") - +x[0].startsWith("xp|")) || sumA(y[1]) - sumA(x[1])).map(([k, L]) => {
+    const v = sumA(L), pc = v / (tot || 1) * 100;
+    const fc = [...new Set(L.map((a) => a.file))].map(fileConfOf).filter((x): x is number => x != null);
+    const sc = fc.length ? Math.round(fc.reduce((s, x) => s + x, 0) / fc.length) : null;
+    const acc = k.startsWith("xp|") ? k.slice(3) : null;
+    if (acc) {
+      const tp = (C.files.find((f) => f.id === "xpacc-" + acc)?.name || "").split(" · ")[1] || "Conta XP";
+      return `<button class="ovif acc" data-act="pct-filter" data-k="inst" data-v="XP Investimentos" title="Filtrar a tabela pelas contas XP"><div class="oh">${instIconHtml("xp")}<b>XP-${acc}</b><small class="acctp">${esc(tp)}</small></div><div class="ov">${fmtMoney(v)}</div><div class="om"><span>${L.length} ativo${L.length > 1 ? "s" : ""} · ${pct1(v, tot)}</span><em class="xpb">Posição XP</em></div><div class="obar"><i style="width:${Math.max(2, pc)}%"></i></div></button>`;
+    }
+    const nm = INST[k] ? INST[k]!.n : "";
+    return `<button class="ovif" data-act="pct-filter" data-k="inst" data-v="${esc(nm)}" title="Filtrar a tabela por ${esc(nm)}"><div class="oh">${INST[k] ? instIconHtml(k) : ""}<b>${esc(INST[k] ? nm : "Sem instituição")}</b></div><div class="ov">${fmtMoney(v)}</div><div class="om"><span>${L.length} ativo${L.length > 1 ? "s" : ""} · ${pct1(v, tot)}</span>${k === "xp" ? '<em class="xpb">Posição XP</em>' : sc != null ? `<em class="scb ${sc >= 90 ? "ok" : sc >= 75 ? "mid" : "low"}" title="Confiança média de leitura">${sc}%</em>` : ""}</div><div class="obar"><i style="width:${Math.max(2, pc)}%"></i></div></button>`;
+  }).join("");
+  const lq: Record<string, number> = {};
+  A.forEach((a) => { const l = liqOf(a); lq[l] = (lq[l] || 0) + (+a.total || 0); });
+  const liq = `<div class="ovliq"><h3>Patrimônio por liquidez</h3><p class="sub">Prazo para o dinheiro voltar à conta, estimado pelo tipo de ativo.</p><div class="lqbar" role="img" aria-label="Distribuição por liquidez">${LIQ.map(([l, c]) => lq[l] ? `<i style="width:${lq[l]! / (tot || 1) * 100}%;background:${c}" title="${l}: ${pct1(lq[l]!, tot)}"></i>` : "").join("")}</div>
+    <div class="lqrows">${LIQ.map(([l, c]) => `<div class="lqr"><span><i style="background:${c}"></i>${l}</span><b>${fmtMoney(lq[l] || 0)}</b><em>${pct1(lq[l] || 0, tot)}</em><div class="obar"><i style="width:${(lq[l] || 0) / (tot || 1) * 100}%;background:${c}"></i></div></div>`).join("")}</div>
+    <p class="lqnote">${(lq["D+0"] || 0) / (tot || 1) < 0.05 ? "Menos de 5% com resgate imediato: confirme com o cliente se há reserva de emergência em outra conta." : `${pct1((lq["D+0"] || 0) + (lq["D+1 a D+30"] || 0), tot)} pode virar caixa em até 30 dias.`}</p></div>`;
+  return `<h2>Visão geral da carteira</h2><p class="sub">Resumo dos ativos desta conferência. Toque numa instituição para filtrar a tabela.</p>${kpi}<div class="ovifs">${cards}</div>` + `<div class="ovsep"></div>` + pctBase(A) + `<div class="ovsep"></div>` + liq;
 }

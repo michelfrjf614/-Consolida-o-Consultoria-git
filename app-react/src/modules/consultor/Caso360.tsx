@@ -183,8 +183,8 @@ export function CasoView({ d, onReport, toast, edit, bare }: { d: CasoData; onRe
       case "chat-open": setChat(true); break;
       case "chat-close": case "chat-min": setChat(false); break;
       case "pct-filter": {
-        const k = instChips.find((c) => instName(c.v) === el.dataset.v)?.v;
-        if (k) setInsts([k]);
+        if (el.dataset.k === "classe") { if (iCls >= 0) setQ((x) => ({ ...x, [iCls]: el.dataset.v || "" })); }
+        else { const k = instChips.find((c) => instName(c.v) === el.dataset.v)?.v; if (k) setInsts([k]); }
         document.getElementById("atWrap")?.scrollIntoView({ block: "start", behavior: "smooth" });
         break;
       }
@@ -447,11 +447,11 @@ export function CasoView({ d, onReport, toast, edit, bare }: { d: CasoData; onRe
           </div>
           {d.afterConf[0] && (
             <section
-              className={"panel mt ovfold " + (pctOpen ? "ovopen" : "")}
+              className={edit ? "panel mt" : "panel mt ovfold " + (pctOpen ? "ovopen" : "")}
               id="pctSec"
               onClick={(e) => {
                 const t = e.target as HTMLElement;
-                if (t.closest("h2")) { setPctOpen(!pctOpen); return; }
+                if (!edit && t.closest("h2")) { setPctOpen(!pctOpen); return; }
                 const a = t.closest<HTMLElement>("[data-act]");
                 if (a) onAct(a.dataset.act!, a);
               }}
