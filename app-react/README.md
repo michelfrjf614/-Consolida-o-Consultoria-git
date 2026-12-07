@@ -9,12 +9,23 @@ Conversão da página **Product Setup V6_23** (HTML de ~10 MB) para **React + Ty
 |---|---|---|
 | Consolidador | **Leitura de extrato (PDF)** — instituição, ativos, conferência, destaque no PDF | ✅ pronta (nova, em React) |
 | Consolidador do Futuro | Pilares 1, 2 e 3 completos, com todas as interações | ✅ convertida |
-| Consultor | Início, Novo caso, Meus casos, Caso 360, Relatórios, Guias, Automações | pendente |
+| Consultor | Início, Meus casos, Caso 360 (com a conferência de ativos), Relatório consolidado, Guias, Automações, Visão gerencial, OKRs | ✅ convertida |
+| Consultor | Novo caso, Relatório Estratégico, Fluxograma da jornada (Caso 360), visões “Nova proposta” e “Hub” do Início | pendente |
 | Consolidador | Documentação, Fila, Detalhe, Revisão, Biblioteca de ativos, Classificação, Match, Atividades | pendente |
 | Insights | Visão Geral, Insights Gestão, OKR, Qualidade da IA | pendente |
 
 As telas pendentes já aparecem no menu e mostram o inventário; cada uma vira React em etapas seguintes.
 O inventário fica em `src/modules/inventario.ts`.
+
+### Como o Consultor foi convertido
+
+- Mesmas classes e textos da V6_23; o CSS original fica em `src/modules/consultor/consultor.css`, limitado à classe `.consultor`.
+- Os dados de demonstração do Consultor são os da V6 (fictícios) e ficam em `src/modules/consultor/data.ts`.
+- **Caso 360:** na V6 a conferência de ativos do caso é só leitura. Os dados de cada um dos 16 casos foram extraídos
+  da V6 e ficam em `public/consultor/caso/<id>.json`, baixados só quando o caso é aberto. Tabela, filtros, ordenação,
+  agrupamento, chips, troca de documento e prévia são React; blocos só de exibição (cabeçalho, prévia do documento,
+  visão geral da carteira, PDF gerado, conversa, entrevista) usam a marcação original já calculada.
+- Diferença documentada: no Início, clicar num filtro leva a Meus casos com o filtro aplicado (na V6 o clique não mudava nada visível).
 
 ## Rodar
 
@@ -31,6 +42,8 @@ npm run build && node --test e2e/app.e2e.cjs   # navegador (celular e computador
 ```
 src/shell/                 barra de módulos (igual à V6)
 src/modules/futuro/        Consolidador do Futuro (convertido)
+src/modules/consultor/     Consultor (Início, Meus casos, Caso 360, relatórios, apoio)
+public/consultor/          dados de cada caso e logotipos das instituições
 src/modules/consolidador/  Leitura de extrato e submenu do Consolidador
 src/modules/pendente/      telas ainda não convertidas (inventário)
 src/pdf/                   motor de leitura de extratos (sem React; testável)

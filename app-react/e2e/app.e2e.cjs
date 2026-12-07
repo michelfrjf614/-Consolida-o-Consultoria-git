@@ -8,7 +8,7 @@ const { chromium, devices } = require("playwright");
 
 const DIST = path.join(__dirname, "..", "dist");
 const BASE = "http://localhost:5396";
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".pdf": "application/pdf", ".md": "text/markdown" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".pdf": "application/pdf", ".md": "text/markdown", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".webp": "image/webp" };
 let server, browser;
 
 before(async () => {
@@ -141,6 +141,49 @@ for (const [nome, device] of [["celular", devices["Pixel 7"]], ["computador", de
     await page.click("#sug >> text=Quais casos estão em risco?");
     await page.waitForSelector("#msgs >> text=caso(s) com 80% ou mais do prazo consumido");
     await page.keyboard.press("Escape");
+    const w = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+    assert.ok(w[0] <= w[1], `rolagem lateral: ${w}`);
+    assert.deepEqual(erros, []);
+    await ctx.close();
+  });
+
+  test(`${nome}: Consultor — Caso 360 com a conferência de ativos`, async () => {
+    const ctx = await browser.newContext({ ...device });
+    const page = await ctx.newPage();
+    const erros = [];
+    page.on("pageerror", (e) => erros.push(e.message));
+    await page.goto(BASE + "/consultor/caso");
+    await page.waitForSelector("#atCount", { state: "attached" });
+    assert.equal(await page.textContent("#atCount"), "Mostrando 29 de 29 ativo(s)");
+    // filtro por instituição
+    await page.locator("#atInst button", { hasText: "BTG" }).click();
+    assert.equal(await page.textContent("#atCount"), "Mostrando 4 de 29 ativo(s)");
+    assert.equal(await page.locator("#atBody tr[data-aid]").count(), 4);
+    await page.locator("#atInst button", { hasText: "BTG" }).click();
+    // agrupar por instituição: grupos fechados, abrir um
+    await page.click(".grpbar button:has-text('Instituição') >> nth=0");
+    const grupos = await page.locator("#atBody tr.grow").count();
+    assert.ok(grupos >= 5, `grupos: ${grupos}`);
+    assert.equal(await page.locator("#atBody tr[data-aid]").count(), 0);
+    await page.locator("#atBody tr.grow button").first().dispatchEvent("click"); // botão "sticky": o Playwright o vê sempre se mexendo
+    assert.ok((await page.locator("#atBody tr[data-aid]").count()) > 0);
+    await page.click(".grpbar button:has-text('Sem agrupar')");
+    // ordenar por valor total e filtrar por coluna
+    await page.click("th[data-col='total'] .sortb");
+    assert.equal(await page.getAttribute("th[data-col='total']", "aria-sort"), "ascending");
+    // trocar o documento original
+    await page.click(".pvpick button[aria-label='Próximo documento']");
+    await page.waitForSelector(".pvhead >> text=2 de");
+    await page.click(".mdbtn");
+    await page.waitForSelector("#mdDlg >> text=não passou pelo OCR");
+    await page.click("#mdDlg .mdx");
+    // PDF gerado pela plataforma
+    await page.click("button:has-text('Abrir relatório')");
+    await page.waitForSelector("#genReport");
+    // outro caso pelo seletor
+    await page.selectOption(".selcase", "C1-2445");
+    await page.waitForURL(/\/consultor\/caso\/C1-2445$/);
+    await page.waitForSelector("#atCount", { state: "attached" });
     const w = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
     assert.ok(w[0] <= w[1], `rolagem lateral: ${w}`);
     assert.deepEqual(erros, []);

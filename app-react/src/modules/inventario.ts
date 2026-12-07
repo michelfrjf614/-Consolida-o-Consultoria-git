@@ -9,7 +9,7 @@ export const INVENTARIO: Record<"consultor" | "consolidador" | "insights", { tit
       { id: "inicio", nome: "Início", status: "convertida", obs: "as visões alternativas “Nova proposta” e “Hub” ainda não" },
       { id: "nova", nome: "Novo caso (assistente: cliente, pedido, instituições, documentos, validação)", status: "pendente", obs: "vai usar o leitor de PDF já convertido" },
       { id: "casos", nome: "Meus casos", status: "convertida" },
-      { id: "caso", nome: "Caso 360 (jornada, linha do tempo, entrevista, documentos, avisos)", status: "pendente" },
+      { id: "caso", nome: "Caso 360 (cabeçalho, indicadores, conferência de ativos, documento original, visão geral, PDF gerado, entrevista)", status: "convertida", obs: "conferência só leitura, como na V6; dados de cada caso extraídos da V6 em /consultor/caso/<id>.json; falta o Fluxograma da jornada e linha do tempo" },
       { id: "relatorio", nome: "Relatório consolidado", status: "convertida" },
       { id: "estrategico", nome: "Relatório Estratégico de Patrimônio (apresentação gerada no Novo caso)", status: "pendente" },
       { id: "guias", nome: "Guias por instituição", status: "convertida" },
