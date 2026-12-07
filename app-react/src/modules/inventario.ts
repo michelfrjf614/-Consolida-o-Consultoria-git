@@ -7,7 +7,7 @@ export const INVENTARIO: Record<"consultor" | "consolidador" | "insights", { tit
     titulo: "Consultor",
     telas: [
       { id: "inicio", nome: "Início", status: "convertida", obs: "as visões alternativas “Nova proposta” e “Hub” ainda não" },
-      { id: "nova", nome: "Novo caso (assistente: cliente, envio em lote, conferência, relatório de agregação, envio)", status: "em conversão", obs: "Cliente, Envio em lote, Conferência de ativos e Envio convertidos (leitura de PDF, planilha, CSV e .zip no navegador, sem o OCR do servidor da V6); falta o Relatório de agregação" },
+      { id: "nova", nome: "Novo caso (assistente: cliente, envio em lote, conferência, relatório de agregação, envio)", status: "convertida", obs: "todas as etapas convertidas (leitura de PDF, planilha, CSV e .zip no navegador, sem o OCR do servidor da V6); Relatório de agregação com o HTML da V6" },
       { id: "casos", nome: "Meus casos", status: "convertida" },
       { id: "caso", nome: "Caso 360 (cabeçalho, indicadores, conferência de ativos, documento original, visão geral, PDF gerado, entrevista)", status: "convertida", obs: "conferência só leitura, como na V6; dados de cada caso extraídos da V6 em /consultor/caso/<id>.json; falta o Fluxograma da jornada e linha do tempo" },
       { id: "relatorio", nome: "Relatório consolidado", status: "convertida" },

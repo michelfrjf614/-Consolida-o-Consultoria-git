@@ -19,6 +19,8 @@ export interface EditApi {
   onDraft: (k: string, v: string) => void;
   onAdd: () => void;
   onPick: (aids: string[], v: boolean) => void;
+  /** Tabela "incluir e excluir linhas": exclui a linha. */
+  onDel?: (aid: string) => void;
 }
 
 export type { CasoData };
@@ -94,7 +96,7 @@ export function Caso360() {
   );
 }
 
-export function CasoView({ d, onReport, toast, edit, bare }: { d: CasoData; onReport: () => void; toast: (t: string, s?: string) => void; edit?: EditApi; bare?: boolean }) {
+export function CasoView({ d, onReport, toast, edit, bare, mg }: { d: CasoData; onReport: () => void; toast: (t: string, s?: string) => void; edit?: EditApi; bare?: boolean; mg?: boolean }) {
   const assets = d.rows.filter((r) => r.cells) as (Row & { cells: Cell[] })[];
   const N = assets.length;
   const cols = d.cols.slice(1); // a coluna de seleção fica oculta no modo só leitura
@@ -176,6 +178,7 @@ export function CasoView({ d, onReport, toast, edit, bare }: { d: CasoData; onRe
     });
   }
   const total = vis.reduce((s, k) => s + parseMoney(txt[k]![iTot] ?? ""), 0);
+  const allTotal = assets.reduce((s, _, k) => s + parseMoney(txt[k]![iTot] ?? ""), 0);
 
   const onAct = (act: string, el: HTMLElement) => {
     if (edit?.onAct(act, el)) return;
@@ -230,8 +233,13 @@ export function CasoView({ d, onReport, toast, edit, bare }: { d: CasoData; onRe
     const r = assets[k]!;
     const cur = fileOf(r) === file;
     return (
-      <tr key={r.aid} data-aid={r.aid} className={[r.cls.replace(/\bpvcur\b/, "").trim(), cur ? "pvcur" : "", blink === r.aid ? "blink" : ""].filter(Boolean).join(" ") || undefined}>
-        {edit && (
+      <tr key={r.aid} data-aid={r.aid} className={[r.cls.replace(/\bpvcur\b/, "").trim(), cur && !mg ? "pvcur" : "", r.sg && mg ? "suggrow" : "", blink === r.aid ? "blink" : ""].filter(Boolean).join(" ") || undefined}>
+        {mg && edit ? (
+          <td className="actc">
+            {r.sg ? <button className="rowbtn sugok" data-act="sugg-ok" data-id={r.aid} title="Confirmar inclusão" onClick={(e) => edit.onAct("sugg-ok", e.currentTarget)}>OK</button>
+              : <button className="rowbtn del" data-act="row-del" data-id={r.aid} aria-label={`Excluir ${r.nm ?? ""}`} title="Excluir linha" onClick={() => edit.onDel?.(r.aid)}>−</button>}
+          </td>
+        ) : edit && (
           <td className="selc actc">
             {r.cells[0]!.h ? <><input readOnly tabIndex={-1} type="checkbox" className="rsel" checked={false} onChange={() => {}} aria-label={`Selecionar ${r.nm ?? ""}`} /><span dangerouslySetInnerHTML={{ __html: r.cells[0]!.h }} /></>
               : <input type="checkbox" className="rsel" data-rsel={r.aid} checked={!!r.pk} aria-label={`Selecionar ${r.nm ?? ""}`} onChange={(e) => edit.onPick([r.aid], e.target.checked)} />}
@@ -292,6 +300,100 @@ export function CasoView({ d, onReport, toast, edit, bare }: { d: CasoData; onRe
   }
   const nLowRows = assets.filter(lowRow).length, nEnrRows = assets.filter(enrRow).length;
 
+  const instBar = (
+    <div className="tbar">
+      <span id={mg ? "mgCount" : "atCount"} className="muted">Mostrando {vis.length} de {N} ativo(s)</span>
+      <span className="atinst" id={mg ? "mgInst" : "atInst"} aria-label="Ativos por instituição">
+        {instChips.map((c) => {
+          const on = insts.includes(c.v), dim = insts.length > 0 && !on;
+          return (
+            <button key={c.v} type="button" className={`${c.cls} ${on ? "on" : ""} ${dim ? "dim" : ""}`} aria-pressed={on} title={on ? "Tirar do filtro" : "Mostrar na tabela"}
+              onClick={() => setInsts((s) => (on ? s.filter((x) => x !== c.v) : [...s, c.v]))} dangerouslySetInnerHTML={{ __html: c.html }} />
+          );
+        })}
+      </span>
+    </div>
+  );
+  const grpBar = (
+    <div className="grpbar">
+      <span className="gl">Agrupar por colunas</span>
+      <div className="chips">
+        {([["none", "Sem agrupar"], ["i", "Instituição"], ["c", "Classificação"], ["ic", "Instituição › Classificação"], ["ci", "Classificação › Instituição"]] as [Grp, string][]).map(([o, l]) => (
+          <button key={o} className={"chip " + (grp === o ? "on" : "")} aria-pressed={grp === o} onClick={() => { setGrp(o); setGOpen({}); }}>{l}</button>
+        ))}
+      </div>
+    </div>
+  );
+  const tableEl = (
+    <div className="tscroll ctable mt" id={mg ? "mgWrap" : "atWrap"}>
+      <table className={mg ? "tbl atbl mgtbl" : "tbl atbl"} ref={tblRef}>
+        <thead>
+          <tr>
+            {mg ? <th><span className="sr">Ações</span></th> : edit && (() => {
+              const pick = vis.filter((k) => !assets[k]!.cells[0]!.h), n = pick.filter((k) => assets[k]!.pk).length;
+              return <th className="selc"><input type="checkbox" className="rsel-all" checked={!!pick.length && n === pick.length} ref={(el) => { if (el) el.indeterminate = n > 0 && n < pick.length; }} aria-label="Selecionar todos os ativos exibidos" onChange={(e) => edit.onPick(pick.map((k) => assets[k]!.aid), e.target.checked)} /></th>;
+            })()}
+            {order.map((i) => {
+              const c = cols[i]!, on = sort?.i === i;
+              return (
+                <th key={c.k} className={c.cls} data-col={c.k} aria-sort={on ? (sort!.d > 0 ? "ascending" : "descending") : "none"}
+                  onDragOver={(e) => { if (drag.current != null) e.preventDefault(); }}
+                  onDrop={(e) => { if (drag.current == null) return; e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); moveCol(drag.current, i, e.clientX > r.left + r.width / 2); drag.current = null; }}>
+                  <div className="th">
+                    <span className="grip" draggable="true" role="button" tabIndex={0} data-grip={c.k} aria-label={`Mover a coluna ${c.l}. Arraste, use as setas, ou toque aqui e depois no destino.`} title="Arraste para mover a coluna"
+                      onDragStart={(e) => { drag.current = i; e.dataTransfer.effectAllowed = "move"; }}
+                      onKeyDown={(e) => {
+                        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+                        e.preventDefault();
+                        setOrder((o) => { const p = o.indexOf(i), np = p + (e.key === "ArrowLeft" ? -1 : 1); if (np < 0 || np >= o.length) return o; const n = o.slice(); n.splice(p, 1); n.splice(np, 0, i); return n; });
+                      }}>⠿</span>
+                    <button className="thl" aria-expanded="true" title={`Pesquisar em ${c.l}`}>{c.l}</button>
+                    <button className={"sortb " + (on ? "on" : "")} aria-label={`Ordenar por ${c.l}, ${on && sort!.d > 0 ? "decrescente" : "crescente"}`} title="Ordenar"
+                      onClick={() => setSort((s) => (!s || s.i !== i ? { i, d: 1 } : s.d > 0 ? { i, d: -1 } : null))}>{on ? (sort!.d > 0 ? "↑" : "↓") : "↕"}</button>
+                  </div>
+                  {c.f?.t === "sel" ? (
+                    <select className="thq" aria-label={`Filtrar ${c.l}`} value={q[i] || ""} onChange={(e) => setQ((x) => ({ ...x, [i]: e.target.value }))}>
+                      {c.f.o.map((o) => <option key={o} value={o === "Todos" ? "" : o}>{o}</option>)}
+                    </select>
+                  ) : c.f ? (
+                    <input className="thq" placeholder={c.f.ph} aria-label={`Pesquisar em ${c.l}`} value={q[i] || ""} onChange={(e) => setQ((x) => ({ ...x, [i]: e.target.value }))} />
+                  ) : null}
+                </th>
+              );
+            })}
+          </tr>
+        </thead>
+        <tbody id={mg ? "mgBody" : "atBody"}>
+          {body}
+          {vis.length === 0 && (
+            <tr className="st-empty"><td colSpan={C + (edit ? 1 : 0)} className="empty">Nenhum ativo com esses filtros. <button className="linkbtn" onClick={() => { setQ({}); setInsts([]); setTit(""); setLowOnly(false); setEnrOnly(false); }}>Limpar filtros</button></td></tr>
+          )}
+          {edit && <DraftRow order={order} cols={cols} edit={edit} mg={mg} />}
+        </tbody>
+        <tfoot>
+          <tr>
+            {mg && <td></td>}
+            <td colSpan={Math.max(1, order.indexOf(iTot) + (edit && !mg ? 1 : 0))}><b>{mg ? "Total da carteira" : "Total exibido"}</b></td>
+            <td className="num"><b id={mg ? "mgTotal" : "assetsTotal"}>{brl2(mg ? allTotal : total)}</b></td>
+            {C - order.indexOf(iTot) - 1 > 0 && <td colSpan={C - order.indexOf(iTot) - 1}></td>}
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  );
+  if (mg) {
+    return (
+      <>
+        <Html html={(d.confTop[0] || "").replace("__VIS__", String(vis.length))} onAct={onAct} />
+        {instBar}
+        <Html html={d.confTop[1] || ""} onAct={onAct} />
+        <div className="tbar"></div>
+        {grpBar}
+        {tableEl}
+        <p className="fine">Toque em − para excluir uma linha. Na linha verde, preencha pelo menos instituição, código, nome, classificação, quantidade e valor e toque no +. O valor total é calculado sozinho.</p>
+      </>
+    );
+  }
   return (
     <>
       <Html html={d.headHtml} onAct={onAct} />
@@ -328,18 +430,7 @@ export function CasoView({ d, onReport, toast, edit, bare }: { d: CasoData; onRe
             <section className="panel" style={{ minWidth: 0 }}>
               <Html html={(d.confTop[0] || "").replace("__VIS__", String(vis.length))} onAct={onAct} />
               <Html html={d.confTop[1] || ""} onAct={onAct} />
-              <div className="tbar">
-                <span id="atCount" className="muted">Mostrando {vis.length} de {N} ativo(s)</span>
-                <span className="atinst" id="atInst" aria-label="Ativos por instituição">
-                  {instChips.map((c) => {
-                    const on = insts.includes(c.v), dim = insts.length > 0 && !on;
-                    return (
-                      <button key={c.v} type="button" className={`${c.cls} ${on ? "on" : ""} ${dim ? "dim" : ""}`} aria-pressed={on} title={on ? "Tirar do filtro" : "Mostrar na tabela"}
-                        onClick={() => setInsts((s) => (on ? s.filter((x) => x !== c.v) : [...s, c.v]))} dangerouslySetInnerHTML={{ __html: c.html }} />
-                    );
-                  })}
-                </span>
-              </div>
+              {instBar}
               {titChips.length > 1 && (
                 <div className="titq" role="group" aria-label="Filtrar por titular e conta">
                   <span className="tql">Titular / conta</span>
@@ -348,68 +439,8 @@ export function CasoView({ d, onReport, toast, edit, bare }: { d: CasoData; onRe
                   ))}
                 </div>
               )}
-              <div className="grpbar">
-                <span className="gl">Agrupar por colunas</span>
-                <div className="chips">
-                  {([["none", "Sem agrupar"], ["i", "Instituição"], ["c", "Classificação"], ["ic", "Instituição › Classificação"], ["ci", "Classificação › Instituição"]] as [Grp, string][]).map(([o, l]) => (
-                    <button key={o} className={"chip " + (grp === o ? "on" : "")} aria-pressed={grp === o} onClick={() => { setGrp(o); setGOpen({}); }}>{l}</button>
-                  ))}
-                </div>
-              </div>
-              <div className="tscroll ctable mt" id="atWrap">
-                <table className="tbl atbl" ref={tblRef}>
-                  <thead>
-                    <tr>
-                      {edit && (() => {
-                        const pick = vis.filter((k) => !assets[k]!.cells[0]!.h), n = pick.filter((k) => assets[k]!.pk).length;
-                        return <th className="selc"><input type="checkbox" className="rsel-all" checked={!!pick.length && n === pick.length} ref={(el) => { if (el) el.indeterminate = n > 0 && n < pick.length; }} aria-label="Selecionar todos os ativos exibidos" onChange={(e) => edit.onPick(pick.map((k) => assets[k]!.aid), e.target.checked)} /></th>;
-                      })()}
-                      {order.map((i) => {
-                        const c = cols[i]!, on = sort?.i === i;
-                        return (
-                          <th key={c.k} className={c.cls} data-col={c.k} aria-sort={on ? (sort!.d > 0 ? "ascending" : "descending") : "none"}
-                            onDragOver={(e) => { if (drag.current != null) e.preventDefault(); }}
-                            onDrop={(e) => { if (drag.current == null) return; e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); moveCol(drag.current, i, e.clientX > r.left + r.width / 2); drag.current = null; }}>
-                            <div className="th">
-                              <span className="grip" draggable="true" role="button" tabIndex={0} data-grip={c.k} aria-label={`Mover a coluna ${c.l}. Arraste, use as setas, ou toque aqui e depois no destino.`} title="Arraste para mover a coluna"
-                                onDragStart={(e) => { drag.current = i; e.dataTransfer.effectAllowed = "move"; }}
-                                onKeyDown={(e) => {
-                                  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-                                  e.preventDefault();
-                                  setOrder((o) => { const p = o.indexOf(i), np = p + (e.key === "ArrowLeft" ? -1 : 1); if (np < 0 || np >= o.length) return o; const n = o.slice(); n.splice(p, 1); n.splice(np, 0, i); return n; });
-                                }}>⠿</span>
-                              <button className="thl" aria-expanded="true" title={`Pesquisar em ${c.l}`}>{c.l}</button>
-                              <button className={"sortb " + (on ? "on" : "")} aria-label={`Ordenar por ${c.l}, ${on && sort!.d > 0 ? "decrescente" : "crescente"}`} title="Ordenar"
-                                onClick={() => setSort((s) => (!s || s.i !== i ? { i, d: 1 } : s.d > 0 ? { i, d: -1 } : null))}>{on ? (sort!.d > 0 ? "↑" : "↓") : "↕"}</button>
-                            </div>
-                            {c.f?.t === "sel" ? (
-                              <select className="thq" aria-label={`Filtrar ${c.l}`} value={q[i] || ""} onChange={(e) => setQ((x) => ({ ...x, [i]: e.target.value }))}>
-                                {c.f.o.map((o) => <option key={o} value={o === "Todos" ? "" : o}>{o}</option>)}
-                              </select>
-                            ) : c.f ? (
-                              <input className="thq" placeholder={c.f.ph} aria-label={`Pesquisar em ${c.l}`} value={q[i] || ""} onChange={(e) => setQ((x) => ({ ...x, [i]: e.target.value }))} />
-                            ) : null}
-                          </th>
-                        );
-                      })}
-                    </tr>
-                  </thead>
-                  <tbody id="atBody">
-                    {body}
-                    {vis.length === 0 && (
-                      <tr className="st-empty"><td colSpan={C + (edit ? 1 : 0)} className="empty">Nenhum ativo com esses filtros. <button className="linkbtn" onClick={() => { setQ({}); setInsts([]); setTit(""); setLowOnly(false); setEnrOnly(false); }}>Limpar filtros</button></td></tr>
-                    )}
-                    {edit && <DraftRow order={order} cols={cols} edit={edit} />}
-                  </tbody>
-                  <tfoot>
-                    <tr>
-                      <td colSpan={Math.max(1, order.indexOf(iTot) + (edit ? 1 : 0))}><b>Total exibido</b></td>
-                      <td className="num"><b id="assetsTotal">{brl2(total)}</b></td>
-                      {C - order.indexOf(iTot) - 1 > 0 && <td colSpan={C - order.indexOf(iTot) - 1}></td>}
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
+              {grpBar}
+              {tableEl}
             </section>
             <div className="legs">
               {lowF > 0 && (
@@ -524,7 +555,7 @@ function EdCell({ c, onEdit }: { c: Cell; onEdit: EditApi["onEdit"] }) {
 }
 
 /** Linha para incluir um ativo (draftRow da V6_23). */
-function DraftRow({ order, cols, edit }: { order: number[]; cols: CasoData["cols"]; edit: EditApi }) {
+function DraftRow({ order, cols, edit, mg }: { order: number[]; cols: CasoData["cols"]; edit: EditApi; mg?: boolean }) {
   const d = edit.draft, miss = (k: string) => (edit.miss.includes(k) ? " miss" : "");
   const MON = ["vlEm", "vlCo", "preco", "total"];
   const lab = (k: string) => `Novo ativo: ${({ inst: "instituição", cod: "Código", classe: "classificação", mcls: "classe da matriz", qtd: "quantidade" } as Record<string, string>)[k] ?? (cols.find((c) => c.k === k)?.l || k)}`;
@@ -542,8 +573,8 @@ function DraftRow({ order, cols, edit }: { order: number[]; cols: CasoData["cols
     return <td key={k} className={cls + miss(k)}><input type="text" data-draft={k} placeholder={ph} aria-label={lab(k)} value={v} onChange={(e) => edit.onDraft(k, e.target.value)} /></td>;
   };
   return (
-    <tr className="draft" id="draft1">
-      <td className="selc actc"><button className="rowbtn add" aria-label="Incluir este ativo e abrir nova linha" title="Salvar esta linha e abrir outra" onClick={edit.onAdd}>+</button></td>
+    <tr className="draft" id={mg ? "draft2" : "draft1"}>
+      <td className={mg ? "actc" : "selc actc"}><button className="rowbtn add" aria-label="Incluir este ativo e abrir nova linha" title="Salvar esta linha e abrir outra" onClick={edit.onAdd}>+</button></td>
       {order.map((i) => cell(cols[i]!.k))}
     </tr>
   );

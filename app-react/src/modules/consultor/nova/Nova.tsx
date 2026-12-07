@@ -4,6 +4,7 @@ import { Cliente } from "./Cliente";
 import { Lote } from "./Lote";
 import { Conferencia, aplicarLote, confManual } from "./Conferencia";
 import { Envio } from "./Envio";
+import { Agregacao } from "./Agregacao";
 import { mut, useWiz, wiz } from "./estado";
 
 const FLOW: [number, string, string, string][] = [
@@ -45,7 +46,7 @@ export function Nova() {
         <div className="ready"><small>Pacote pronto</small><b>{pk}%</b><small className="muted">{pk / 25} de 4 etapas concluídas</small><div className="bar"><i style={{ width: pk + "%" }} /></div></div>
       </div>
       <div>
-        {w.step === 1 ? <Cliente w={w} /> : w.step === 3.5 ? <Lote w={w} /> : w.step === 3.7 && w.conf ? <Conferencia w={w} /> : w.step === 6 ? <Envio w={w} /> : <EmConversao step={w.step} />}
+        {w.step === 1 ? <Cliente w={w} /> : w.step === 3.5 ? <Lote w={w} /> : w.step === 3.7 && w.conf ? <Conferencia w={w} /> : w.step === 3.8 && w.conf ? <Agregacao w={w} /> : w.step === 6 ? <Envio w={w} /> : <EmConversao step={w.step} />}
       </div>
     </div>
   );

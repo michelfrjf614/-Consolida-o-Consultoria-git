@@ -297,6 +297,80 @@ for (const [nome, device] of [["celular", devices["Pixel 7"]], ["computador", de
     await ctx.close();
   });
 
+  test(`${nome}: Consultor — Novo caso: relatório de agregação`, async () => {
+    const ctx = await browser.newContext({ ...device, acceptDownloads: true });
+    const page = await ctx.newPage();
+    const erros = [];
+    page.on("pageerror", (e) => erros.push(e.message));
+    await page.goto(BASE + "/consultor/nova");
+    await page.click("button:has-text('Consultoria XP') >> nth=0");
+    await page.fill("#clientq", "marina");
+    await page.click("#clist button >> nth=0");
+    await page.click(".wfoot button:has-text('Continuar')");
+    await page.click("button.simbtn");
+    await page.waitForSelector("#toast.show >> text=Processamento de arquivos em lote concluído", { timeout: 20000 });
+    await page.click("[data-act=bulk-apply]");
+    await page.waitForSelector("#atBody tr[data-aid]");
+    await page.click("[data-act=go-agg]");
+    await page.waitForSelector("#stratSec .deck");
+    // insights: o card abre a explicação
+    assert.ok(await page.locator("#insSec .inscard").count() >= 3);
+    await page.click("#insSec .inscard >> nth=0");
+    assert.match(await page.textContent("#insModal .insmodal-card h3"), /Cenário global/);
+    await page.click("#insModal .insmodal-x");
+    assert.equal(await page.locator("#insModal").count(), 0);
+    // Markowitz: escolher objetivo e aplicar como alvo do rebalanceamento
+    await page.click("#mkFold summary");
+    assert.match(await page.textContent("#mkSec .mkhero"), /Eficiência da carteira/);
+    await page.click("#mkSec [data-mkobj=less]");
+    await page.waitForFunction(() => document.querySelector("#mkSec [data-mkobj=less]")?.getAttribute("aria-checked") === "true");
+    await page.click("#mkSec .mkwhat [data-mkapply=ch]");
+    await page.waitForFunction(() => [...document.querySelectorAll("#rebTbl .tgd")].some((x) => x.textContent !== "0,0 p.p."));
+    assert.equal(await page.textContent("#tgSum"), "Soma dos alvos: 100,0%");
+    // alvo arrastável: o grupo muda e os outros compensam
+    await page.click("[data-act=tg-reset]");
+    await page.locator("#rebTbl .tgr[data-tg='2']").fill("30");
+    assert.equal(await page.textContent("#rebTbl tr[data-g='2'] .tgv"), "30,0%");
+    assert.equal(await page.textContent("#tgSum"), "Soma dos alvos: 100,0%");
+    // Manter trava o grupo na posição atual
+    await page.check("#rebTbl input[data-keep='0']");
+    assert.equal(await page.locator("#rebTbl tr[data-g='0'].keep .tgr[disabled]").count(), 1);
+    assert.equal(await page.textContent("#rebTbl tr[data-g='0'] .tga"), "Manter");
+    // relatório estratégico: navegação entre slides
+    const n0 = await page.textContent("#dkN");
+    assert.match(n0, /^1 \/ \d+$/);
+    await page.click("[data-act=dk-next]");
+    assert.match(await page.textContent("#dkN"), /^2 \//);
+    // tabela "incluir e excluir linhas": 26 ativos, contas XP também editáveis
+    assert.equal(await page.locator("#mgBody tr[data-aid]").count(), 26);
+    assert.equal(await page.locator("#mgBody input[readonly]").count(), 0);
+    assert.equal(await page.textContent("#mgTotal"), "R$ 32.865.353,34");
+    // sugestões do grupo entram na tabela e são confirmadas com OK
+    await page.click("#rebTbl [data-act=sg-open][data-sugg='0']");
+    assert.match(await page.textContent("#sgModal h3"), /Sugestões para Renda fixa/);
+    await page.click("#sgModal [data-act=sg-add]");
+    assert.equal(await page.locator("#mgBody tr.suggrow").count(), 6);
+    await page.locator("#mgBody tr.suggrow .sugok").first().dispatchEvent("click");
+    assert.equal(await page.locator("#mgBody tr.suggrow").count(), 5);
+    assert.equal(await page.locator("#mgBody tr[data-aid]").count(), 32);
+    // excluir uma linha
+    await page.locator("#mgBody tr[data-aid=xa884512_0] .rowbtn.del").dispatchEvent("click");
+    await page.waitForSelector("#toast.show >> text=Linha excluída");
+    assert.equal(await page.locator("#mgBody tr[data-aid]").count(), 31);
+    // download do relatório
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.click("[data-act=rep-dl]")]);
+    assert.match(dl.suggestedFilename(), /^Relatorio_Estrategico_Marina_Duarte_\d{8}\.html$/);
+    const html = fs.readFileSync(await dl.path(), "utf8");
+    assert.match(html, /Relatório Estratégico/);
+    const w = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+    assert.ok(w[0] <= w[1], `rolagem lateral: ${w}`);
+    // segue para o Envio
+    await page.click("[data-act=w-goto][data-s='6']");
+    await page.waitForSelector("section.envio");
+    assert.deepEqual(erros, []);
+    await ctx.close();
+  });
+
   test(`${nome}: Consultor — Novo caso: extrato real na conferência`, async () => {
     const ctx = await browser.newContext({ ...device });
     const page = await ctx.newPage();

@@ -30,6 +30,8 @@ export interface Conf {
   draft: Draft; miss: string[]; nseq: number; onlyReal?: boolean;
   /** Ativos como foram lidos (para contar editados, incluídos e excluídos no Envio). */
   base: Record<string, unknown>[];
+  /* Relatório de agregação (como na V6_23): alvo do rebalanceamento, slide atual e premissas de Markowitz */
+  tgt?: { v: number[]; keep: boolean[] } | null; slide?: number; mk?: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 }
 
 /* ---------- formatos (iguais aos da V6_23) ---------- */
@@ -48,7 +50,7 @@ export function parseBRL(s: string): Val {
   return isNaN(n) ? "" : n;
 }
 export const sumA = (L: CAsset[]) => L.reduce((s, a) => s + (+a.total || 0), 0);
-const pct1 = (a: number, b: number) => b ? (a / b * 100).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%" : "0,0%";
+export const pct1 = (a: number, b: number) => b ? (a / b * 100).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%" : "0,0%";
 const hsh = (t: string, m: number) => [...String(t)].reduce((s, ch) => (s * 31 + ch.charCodeAt(0)) % 1000003, 7) % m;
 export const agora = () => new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 export function instIconHtml(k: string) {
@@ -200,7 +202,7 @@ export const MONEYK = ["vlEm", "vlCo", "preco", "total"];
 /** Alteração de um campo (mesmas regras da V6_23: tira o destaque de baixa confiança e recalcula o total). */
 export function editar(C: Conf, aid: string, k: string, raw: string) {
   const a = C.assets.find((x) => x.id === aid);
-  if (!a || a.locked) return;
+  if (!a) return; // na Conferência as contas XP ficam só leitura na própria tabela
   a[k] = MONEYK.includes(k) ? parseBRL(raw) : k === "qtd" ? (raw === "" ? "" : parseFloat(raw)) : raw;
   if (a.low[k]) delete a.low[k];
   if ((k === "qtd" || k === "preco") && a.qtd !== "" && a.preco !== "" && !isNaN(+a.qtd) && !isNaN(+a.preco)) a.total = +(+a.qtd * +a.preco).toFixed(2);
@@ -239,7 +241,7 @@ export function marcar(C: Conf, aids: string[], v: boolean) {
 }
 export function excluir(C: Conf, aid: string): string | null {
   const i = C.assets.findIndex((a) => a.id === aid);
-  if (i < 0 || C.assets[i]!.locked) return null;
+  if (i < 0) return null;
   const a = C.assets.splice(i, 1)[0]!;
   C.dirty = true;
   return `${a.nome || a.cod} saiu da carteira.`;
@@ -350,7 +352,7 @@ function linkOf(a: CAsset, w: Wiz): Link | null {
 
 /* ---------- modelo da tabela (mesmo formato do Caso 360) ---------- */
 export interface Cell { c: string; tip: string; tit: string; v: string | null; it: string; dis: boolean; ph: string; h: string | null; ro?: boolean; m?: boolean; o?: string[]; aid?: string }
-export interface Row { aid: string; cls: string; html: string | null; cells: Cell[] | null; pk?: boolean; nm?: string }
+export interface Row { aid: string; cls: string; html: string | null; cells: Cell[] | null; pk?: boolean; nm?: string; sg?: boolean }
 export interface ColDef { k: string; l: string; cls: string; f: { t: "sel"; o: string[] } | { t: "in"; ph: string } | null }
 export interface CasoData {
   headHtml: string; kpiHtml: string; cols: ColDef[]; rows: Row[]; foot: string; confTop: string[]; afterConf: string[];
@@ -362,9 +364,9 @@ const thPh = (l: string) => ([[/Código|ISIN|CTIP/i, "Código"], [/CNPJ/i, "Núm
 const ALBL: Record<string, string> = { nome: "Nome", cnpj: "CNPJ", ctip: "CTIP", isin: "ISIN", dtEm: "Data de emissão", vlEm: "Valor de emissão", dtCo: "Data da compra", vlCo: "Valor da compra", qtd: "Quantidade", preco: "Valor", total: "Valor total" };
 export { ALBL, MXLBL, CLASSES };
 
-function cellsOf(a: CAsset, w: Wiz): Cell[] {
+function cellsOf(a: CAsset, w: Wiz, mg = false): Cell[] {
   prep(a);
-  const low = a.low || {}, enr = enrOf(a), ro = !!a.locked;
+  const low = a.low || {}, enr = enrOf(a), ro = !!a.locked && !mg;
   const base = (k: string, cls: string, it: string, v: string, ph: string, m = false): Cell => {
     let c = cls, tip = "";
     if (low[k]) { c += " lowc"; tip = `Baixa confiança (${low[k]}%): ${LOW_WHY[k] || "trecho do documento com baixa nitidez."} Confira no documento original.`; }
@@ -424,8 +426,8 @@ function preview(C: Conf, f: CFile, w: Wiz) {
 
 /* relatório gerado (genReport da V6_23) */
 let d3n = 0;
-function shade(hex: string, f: number) { const n = parseInt(hex.slice(1), 16); const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.max(0, Math.min(255, Math.round(v * f)))); return `rgb(${c.join(",")})`; }
-function donut3d(segs: [string, number, string][], title: string) {
+export function shade(hex: string, f: number) { const n = parseInt(hex.slice(1), 16); const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.max(0, Math.min(255, Math.round(v * f)))); return `rgb(${c.join(",")})`; }
+export function donut3d(segs: [string, number, string][], title: string) {
   const id = "d3n" + ++d3n, live = segs.filter((s) => s[1] > 0), tot = live.reduce((s, x) => s + x[1], 0) || 1, R = 72, SW = 32, CC = 2 * Math.PI * R;
   const ring = (f: (c: string) => string, extra?: boolean) => { let off = 0; return live.map(([n, v, col], k) => { const L = v / tot * CC, el = `<circle ${extra ? `class="d3seg" data-seg="${k}" ` : ""}cx="105" cy="100" r="${R}" fill="none" stroke="${f(col)}" stroke-width="${SW}" stroke-dasharray="${L.toFixed(2)} ${(CC - L).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 105 100)">${extra ? `<title>${esc(n)}: ${pct1(v, tot)}</title>` : ""}</circle>`; off += L; return el; }).join(""); };
   const depth = [10, 7, 4].map((dy, i) => `<g transform="translate(0 ${dy})">${ring((c) => shade(c, 0.42 + i * 0.08))}</g>`).join("");
@@ -462,11 +464,12 @@ export function genReport(A: CAsset[], w: Wiz) {
 const saveTxt = (C: Conf) => C.dirty ? "● Alterações não salvas" : C.savedAt ? `Salvo às ${C.savedAt}` : "";
 
 /** Gera o modelo do Caso 360 a partir da conferência. `__VIS__` é trocado pelo número de linhas visíveis. */
-export function casoDe(C: Conf, w: Wiz): CasoData {
+/** `mg`: tabela "incluir e excluir linhas" do Relatório de agregação (contas XP também editáveis). */
+export function casoDe(C: Conf, w: Wiz, mg = false): CasoData {
   const A = C.assets;
   const instVals = [...new Set(A.map((a) => instN(a.inst)))].sort((x, y) => x.localeCompare(y, "pt-BR"));
   const cols: ColDef[] = [{ k: "", l: "", cls: "selc", f: null }, ...COLS.map(([k, l, t]): ColDef => ({ k, l, cls: (t === "n" ? "num" : "") + " ", f: k === "inst" ? { t: "sel", o: ["Todos", ...instVals] } : { t: "in", ph: thPh(l) } }))];
-  const rows: Row[] = A.map((a) => ({ aid: a.id, cls: a.locked ? "locked" : "", html: null, cells: cellsOf(a, w), pk: !!a._pk, nm: a.nome || a.cod || "ativo" }));
+  const rows: Row[] = A.map((a) => ({ aid: a.id, cls: a.locked && !mg ? "locked" : "", html: null, cells: cellsOf(a, w, mg), pk: !!a._pk, nm: a.nome || a.cod || "ativo", sg: !!a._sugg }));
   // chips de instituição
   const m: Record<string, number> = {};
   A.forEach((a) => { m[a.inst] = (m[a.inst] || 0) + 1; });
@@ -481,6 +484,10 @@ export function casoDe(C: Conf, w: Wiz): CasoData {
     titq = `<div class="titq" role="group" aria-label="Filtrar por titular e conta"><span class="tql">Titular / conta</span><button type="button" class="tqc all on" data-act="tit-q" data-v="" aria-pressed="true">Todos<em>${A.length}</em></button>`
       + c.tits.map((t) => `<button type="button" class="tqc  " data-act="tit-q" data-v="${esc(t.doc)}" aria-pressed="false"><i>${t.tipo}</i>${esc(t.nome.split(/\s+/)[0])} · ${esc(t.doc)}<em>${n(t.doc)}</em></button>`).join("")
       + c.accts.filter((x) => !off[x.code]).map((x) => `<button type="button" class="tqc xpc " data-act="tit-q" data-v="XP-${x.code}" aria-pressed="false">XP-${x.code}<em>${n("XP-" + x.code)}</em></button>`).join("") + "</div>";
+  }
+  if (mg) {
+    const h = `<div class="chead"><div><h2>Ativos extraídos · incluir e excluir linhas</h2><p class="sub" id="mgSub">__VIS__ de ${A.length} ativos</p></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span id="saveState2" class="muted" style="font-size:12.5px;font-weight:700">${saveTxt(C)}</span><button class="btn pri" data-act="assets-save">Salvar</button></div></div>`;
+    return { headHtml: "", kpiHtml: "", cols, rows, foot: "", confTop: [h, mxSummary(A), chips, ""], afterConf: [], c360: "", files: [], pv: {}, legs: "", gen: "", chat: "" };
   }
   const chead = `<div class="chead"><div><h2>Ativos extraídos</h2><p class="sub" id="atSub">__VIS__ de ${A.length} ativos</p></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span id="saveState" class="muted" style="font-size:12.5px;font-weight:700" aria-live="polite">${saveTxt(C)}</span><button class="btn" data-act="add-asset1">+ Adicionar ativo</button><button class="btn pri" data-act="assets-save">Salvar</button></div></div>`;
   const files = C.files.map((f, i) => { const k = A.filter((a) => a.file === f.id).length; return { v: f.id, t: `${i + 1}. ${f.name} · ${instN(f.inst)}${k ? ` · ${k} ativo${k === 1 ? "" : "s"}` : ""}` }; });

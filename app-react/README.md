@@ -10,8 +10,8 @@ Conversão da página **Product Setup V6_23** (HTML de ~10 MB) para **React + Ty
 | Consolidador | **Leitura de extrato (PDF)** — instituição, ativos, conferência, destaque no PDF | ✅ pronta (nova, em React) |
 | Consolidador do Futuro | Pilares 1, 2 e 3 completos, com todas as interações | ✅ convertida |
 | Consultor | Início, Meus casos, Caso 360 (com a conferência de ativos), Relatório consolidado, Guias, Automações, Visão gerencial, OKRs | ✅ convertida |
-| Consultor | Novo caso: etapas **Cliente**, **Envio em lote**, **Conferência de ativos** e **Envio** (abre o caso em Meus casos) | 🟡 em conversão |
-| Consultor | Novo caso (Relatório de agregação), Relatório Estratégico, Fluxograma da jornada (Caso 360), visões “Nova proposta” e “Hub” do Início | pendente |
+| Consultor | Novo caso: **Cliente**, **Envio em lote**, **Conferência de ativos**, **Relatório de agregação** (insights, Markowitz, rebalanceamento, incluir e excluir linhas, Relatório Estratégico) e **Envio** | ✅ convertida |
+| Consultor | Fluxograma da jornada (Caso 360), visões “Nova proposta” e “Hub” do Início | pendente |
 | Consolidador | Documentação, Fila, Detalhe, Revisão, Biblioteca de ativos, Classificação, Match, Atividades | pendente |
 | Insights | Visão Geral, Insights Gestão, OKR, Qualidade da IA | pendente |
 
@@ -33,7 +33,7 @@ O inventário fica em `src/modules/inventario.ts`.
 - Diferenças documentadas do Novo caso: (1) a V6 também mandava cada arquivo para OCR/Markdown por um agente no
   servidor; o site não tem servidor, então isso não acontece aqui; (2) os botões “Novo caso” e “Começar uma
   consolidação” sempre abrem um rascunho limpo; (3) ao corrigir a instituição, a mensagem também troca o nome do
-  documento (a V6 trocava só o da instituição). A etapa 4 (Relatório de agregação) mostra um aviso de “em conversão”.
+  documento (a V6 trocava só o da instituição).
 - **Conferência de ativos** (`nova/conf.ts`): monta os ativos com as mesmas camadas da V6 (arquivos do lote → contas XP
   marcadas, travadas → conexões de Open Finance ligadas) e aplica as mesmas regras de célula (baixa confiança,
   informação de outras fontes, matriz de campos por classe, conta e titular). A tabela é a mesma do Caso 360, em modo
@@ -44,6 +44,14 @@ O inventário fica em `src/modules/inventario.ts`.
   mostra o texto extraído; (2) ao focar um valor em R$ o campo mantém o texto formatado (a V6 trocava pelo número cru);
   (3) a Visão geral da carteira (indicadores, cartões por instituição, percentuais e liquidez) é gerada aqui e o HTML
   bate com o da V6; o destaque dos gráficos ao passar o mouse ainda não foi convertido.
+- **Relatório de agregação** (`nova/agg.ts` + `Agregacao.tsx`): as funções da V6 que montam o HTML (insights,
+  rebalanceamento com alvo arrastável e “Manter”, fronteira eficiente de Markowitz, sugestões de ativos por grupo,
+  Relatório Estratégico em slides e o arquivo baixado) foram copiadas sem mudar regras nem textos, e as seções são
+  atualizadas no lugar como na V6. Comparado com a V6 no lote de exemplo, o HTML de Insights, Markowitz e Relatório
+  Estratégico é idêntico, e as linhas do rebalanceamento também. A tabela “incluir e excluir linhas” é a mesma da
+  Conferência, com exclusão de linha e as contas XP editáveis (como na V6). Diferenças documentadas: (1) a tabela do
+  rebalanceamento não tem o padrão único de ordenar/filtrar colunas que a V6 aplicava a ela; (2) o download gera o
+  arquivo .html pelo navegador (a V6 tentava antes o recurso de downloads da página-mãe).
 - **Envio**: mesmo resumo da V6 (revisados, editados, incluídos, excluídos, SLA e previsão). Enviar cria o caso
   (C1-próximo número, Julia Domeles, Em consolidação) na memória da sessão, destaca a linha em Meus casos e mostra o
   número do caso; o Caso 360 desse caso mostra a conferência enviada. O botão “Ver na Fila de Consolidação” avisa que
