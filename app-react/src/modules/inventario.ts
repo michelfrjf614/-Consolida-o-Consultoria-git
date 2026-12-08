@@ -22,7 +22,7 @@ export const INVENTARIO: Record<"consultor" | "consolidador" | "insights", { tit
   consolidador: {
     titulo: "Consolidador",
     telas: [
-      { id: "leitura", nome: "Leitura de extrato (PDF): instituição, ativos e conferência", status: "convertida", obs: "nova em React, com o extrato BTG de referência" },
+      { id: "leitura", nome: "Leitura de extrato (PDF): instituição, ativos e conferência", status: "convertida", obs: "nova em React; leitores: BTG Pactual (extrato de referência) e Portfólio de Investimentos (Banco Vértice, documento de teste fictício, PDF fora do Git)" },
       { id: "documentacao", nome: "Document Manager (Documentação, Biblioteca de ativos, Versão 1)", status: "página da V6" },
       { id: "fila", nome: "Fila de Consolidação", status: "página da V6" },
       { id: "detalhe", nome: "Detalhe da consolidação (jornada, linha do tempo, conferência de ativos do Caso 360)", status: "página da V6" },

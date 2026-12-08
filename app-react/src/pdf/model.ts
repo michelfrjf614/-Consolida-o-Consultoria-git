@@ -50,6 +50,8 @@ export interface Asset {
   ir?: number;
   iof?: number;
   saldoLiquido?: number;
+  /** Seção/classe do extrato onde o ativo está (ex.: "Renda Fixa Pós CDI"), quando o extrato agrupa assim. */
+  secao?: string;
   /** Onde o ativo está no PDF, para a tela destacar. */
   origem: { pagina: number; y: number; y2: number };
 }

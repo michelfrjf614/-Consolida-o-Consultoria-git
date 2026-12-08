@@ -2,9 +2,10 @@ import { detectInstitution } from "./detect";
 import { extractText, type PdfDocLike } from "./extract";
 import { type Asset, type Check, type Extraction, type InstitutionReader, type PdfText, fmtBRL, round2 } from "./model";
 import { btgReader } from "./readers/btg";
+import { verticeReader } from "./readers/vertice";
 
 /** Leitores disponíveis, por instituição. Adicionar uma instituição = escrever o leitor e registrar aqui. */
-export const READERS: Record<string, InstitutionReader> = { btg: btgReader };
+export const READERS: Record<string, InstitutionReader> = { btg: btgReader, vertice: verticeReader };
 
 const TOL = 0.05; // R$ 0,05: arredondamento de centavos
 
@@ -24,7 +25,22 @@ export function reconcile(ext: Omit<Extraction, "conferencias">, doc: PdfText): 
       ok: Math.abs(enc - ext.declarado.total) <= TOL,
     });
   }
-  const porClasse: [string, RegExp, Asset["classe"]][] = [
+  const chave = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, "").toLowerCase();
+  const porSecao = ext.ativos.some((a) => a.secao);
+  // Extratos que agrupam por seção própria (ex.: "Renda Fixa Pós CDI"): confere cada seção declarada com os ativos dela.
+  if (porSecao)
+    for (const decl of ext.declarado.porMercado) {
+      const daSecao = ext.ativos.filter((a) => a.secao && chave(a.secao) === chave(decl.mercado));
+      const enc = soma(daSecao);
+      checks.push({
+        id: "G2",
+        titulo: `Subtotal ${decl.mercado}`,
+        esperado: fmtBRL(decl.valor),
+        encontrado: `${daSecao.length} ativo(s) somando ${fmtBRL(enc)}`,
+        ok: Math.abs(enc - decl.valor) <= TOL,
+      });
+    }
+  const porClasse: [string, RegExp, Asset["classe"]][] = porSecao ? [] : [
     ["Renda fixa", /renda fixa/i, "Renda fixa"],
     ["Fundos de investimento", /fundos/i, "Fundos"],
     ["COE", /^coe$/i, "COE"],

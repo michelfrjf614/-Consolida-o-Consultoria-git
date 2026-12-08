@@ -27,7 +27,7 @@ mais, com um mínimo. Isso evita confusão quando outra instituição aparece de
 
 A tela mostra a instituição escolhida, as evidências e as outras candidatas com a pontuação.
 
-## 3. Leitor da instituição — `src/pdf/readers/btg.ts`
+## 3. Leitor da instituição — `src/pdf/readers/`
 
 Cada instituição tem um leitor próprio, porque cada extrato tem um layout. Todos devolvem o mesmo
 formato (`src/pdf/model.ts`): ativo com classe, tipo, código, emissor/CNPJ, emissão, vencimento, taxa,
@@ -49,6 +49,23 @@ Resultado no extrato de referência: **16 ativos** — 1 fundo, 14 títulos de r
 exatamente o gabarito (`public/referencias/btg-posicao-consolidada-exemplo.md`), conferido em
 `test/btg.test.ts`.
 
+### Leitor "Portfólio de Investimentos" — `src/pdf/readers/vertice.ts`
+
+Feito a partir de um PDF de teste do **Banco Vértice S.A.**, que o próprio documento declara ser uma instituição
+fictícia ("DOCUMENTO DE TESTE", CNPJ fictício). **O PDF não está no Git**, nem nomes ou valores dele.
+
+| Parte do extrato | Como é lida |
+|---|---|
+| Período "dd/mm/aaaa até dd/mm/aaaa" | a data final é a data de referência |
+| Resumo › Posição da carteira | saldo bruto final de cada classe (Renda Fixa Pós CDI, Inflação, Pré…) e o TOTAL |
+| Distribuição › "<Classe> \| Alocação: x%" | uma linha por ativo; nomes longos quebram acima e abaixo dos valores e são juntados |
+| Posição (Títulos privados) | quantidade de CRA, CRI e debêntures (casada pelo saldo e pelo começo do nome) |
+
+O tipo (CRA, CRI, Debênture, NTN-B, LCA, Poupança, Fundo…) sai do começo do nome, como impresso. O extrato traz
+IR e IOF somados ("Provisão IR/IOF") e não tem emissão, vencimento, taxa nem CNPJ em campo próprio — a tela avisa.
+Testes: `test/vertice.test.ts` monta as páginas à mão com nomes e valores inventados; com o PDF de teste fora do Git,
+`EXTRATO_VERTICE=/caminho/arquivo.pdf npx vitest run test/vertice.test.ts` confere que todas as conferências fecham.
+
 ## 4. Conferência — `src/pdf/read.ts`
 
 O próprio extrato permite conferir a leitura, sem outra fonte:
@@ -56,7 +73,7 @@ O próprio extrato permite conferir a leitura, sem outra fonte:
 | Regra | O que confere |
 |---|---|
 | G1 | soma dos ativos + itens fora de ativos = patrimônio total declarado |
-| G2 | subtotal por mercado (renda fixa, fundos, COE) = valor do sumário |
+| G2 | subtotal por mercado (renda fixa, fundos, COE) = valor do sumário; quando o extrato agrupa por classe própria (ex.: Renda Fixa Pós CDI), confere cada classe declarada |
 | G3 | quantidade × preço = saldo bruto, ativo a ativo |
 | G4 | documento completo: páginas lidas e data de referência presente |
 

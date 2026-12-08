@@ -93,7 +93,7 @@ O inventário fica em `src/modules/inventario.ts`.
 cd app-react
 npm install
 npm run dev        # http://localhost:5173
-npm test           # leitor de PDF contra o extrato de referência
+npm test           # leitor de PDF: extrato BTG de referência e layout Portfólio de Investimentos (páginas sintéticas)
 npm run build && node --test e2e/app.e2e.cjs   # navegador (celular e computador); precisa do Playwright
 ```
 

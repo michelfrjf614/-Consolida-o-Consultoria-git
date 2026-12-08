@@ -30,6 +30,17 @@ export const INSTITUICOES: InstitutionDef[] = [
     ],
   },
   {
+    // Instituição fictícia de documento de teste, no layout "Portfólio de Investimentos" (resumo por classe + posição por ativo).
+    id: "vertice",
+    nome: "Banco Vértice (documento de teste)",
+    sinais: [
+      { re: /banco\s*v[ée]rtice/i, pontos: 4, rotulo: "nome “Banco Vértice”" },
+      { re: /11\.222\.333\/0001-81/, pontos: 5, rotulo: "CNPJ do Banco Vértice" },
+      { re: /PORTF[ÓO]LIO DE INVESTIMENTOS/, pontos: 1, rotulo: "título “Portfólio de Investimentos”" },
+      { re: /\|\s*Aloca[çc][ãa]o:/i, pontos: 1, rotulo: "seções “| Alocação:” (layout Portfólio)" },
+    ],
+  },
+  {
     id: "itau",
     nome: "Itaú",
     sinais: [
