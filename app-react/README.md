@@ -56,6 +56,8 @@ O inventário fica em `src/modules/inventario.ts`.
   servidor; o site não tem servidor, então isso não acontece aqui; (2) os botões “Novo caso” e “Começar uma
   consolidação” sempre abrem um rascunho limpo; (3) ao corrigir a instituição, a mensagem também troca o nome do
   documento (a V6 trocava só o da instituição).
+- **Destaques ao passar o mouse** (`consultor/destaques.ts`, rodada 26 da V6): a legenda e a fatia da pizza 3D
+  acendem juntas, os gráficos mostram uma dica com o valor e a coluna da tabela de ativos fica marcada.
 - **Páginas embutidas** (`src/modules/consultor/paginas/`): na V6, a Home Consultoria (visões Hub e Nova proposta)
   e os Detalhes da integração (Desenho Arquitetural) são páginas completas, guardadas em base64 e abertas num iframe.
   Aqui elas rodam com o HTML, o CSS e o script originais dentro de um Shadow DOM (`PaginaEmbutida.tsx`), sem iframe:
@@ -70,7 +72,7 @@ O inventário fica em `src/modules/inventario.ts`.
   leitor de PDF do site (`src/pdf`) e só trazem o que foi lido de fato (nada de ativos fictícios), e o Markdown
   mostra o texto extraído; (2) ao focar um valor em R$ o campo mantém o texto formatado (a V6 trocava pelo número cru);
   (3) a Visão geral da carteira (indicadores, cartões por instituição, percentuais e liquidez) é gerada aqui e o HTML
-  bate com o da V6; o destaque dos gráficos ao passar o mouse ainda não foi convertido.
+  bate com o da V6.
 - **Relatório de agregação** (`nova/agg.ts` + `Agregacao.tsx`): as funções da V6 que montam o HTML (insights,
   rebalanceamento com alvo arrastável e “Manter”, fronteira eficiente de Markowitz, sugestões de ativos por grupo,
   Relatório Estratégico em slides e o arquivo baixado) foram copiadas sem mudar regras nem textos, e as seções são

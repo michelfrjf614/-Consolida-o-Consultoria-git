@@ -293,6 +293,20 @@ for (const [nome, device] of [["celular", devices["Pixel 7"]], ["computador", de
     // fica sobre o lugar reservado abaixo da Visão geral da carteira
     const [a, b] = await page.evaluate(() => [document.getElementById("emb23").getBoundingClientRect().top, document.getElementById("emb23ph").getBoundingClientRect().top]);
     assert.ok(Math.abs(a - b) < 2, `posição ${a} × ${b}`);
+    if (nome === "computador") {
+      // destaques ao passar o mouse: legenda ↔ fatia da pizza 3D, dica com o valor e coluna da tabela de ativos
+      const pr = page.locator(".pleg .plrow >> visible=true").first();
+      await pr.scrollIntoViewIfNeeded();
+      await pr.hover();
+      assert.equal(await page.locator("svg.hl .d3seg.on").count(), 1);
+      const seg = page.locator(".d3seg >> visible=true").first();
+      const bb = await seg.boundingBox();
+      await page.mouse.move(bb.x + 3, bb.y + bb.height / 2);
+      await page.waitForSelector(".c1tip:not([hidden])");
+      // a tabela rola dentro da própria área: o "mouse em cima" é disparado numa célula de ativo
+      await page.evaluate(() => document.querySelector("#atWrap tbody tr:not(.grow) td:nth-child(4)").dispatchEvent(new MouseEvent("mouseover", { bubbles: true })));
+      await page.waitForFunction(() => document.querySelectorAll("#atWrap .colhl").length > 5);
+    }
     // outro caso: o mesmo quadro muda de consolidação (mesma regra da V6)
     await page.selectOption(".selcase", "C1-2426");
     await page.waitForFunction(() => document.querySelector("#emb23 iframe").contentWindow.location.hash === "#/detalhe/CS-24099");

@@ -5,6 +5,7 @@ import { answer, esc, norm, pending } from "./logic";
 import { IcBell, IcBurger, IcChat, IcChevron, IcHelp, IcSearch, IcStar, NAV_ICON, XpLogo } from "./icons";
 import "./consultor.css";
 import { reiniciar } from "./nova/estado";
+import { instalarDestaques } from "./destaques";
 
 /** Estado compartilhado entre as telas do Consultor (na V6 eram variáveis globais). */
 interface Ctx {
@@ -64,6 +65,8 @@ export function ConsultorShell() {
   const [toastState, setToastState] = useState<{ t: string; s: string; on: boolean }>({ t: "", s: "", on: false });
   const toastT = useRef<number>(0);
   const msgsRef = useRef<HTMLDivElement>(null);
+  const raiz = useRef<HTMLDivElement>(null);
+  useEffect(() => instalarDestaques(raiz.current!), []);
 
   const go = useCallback((v: string, arg?: string) => {
     setFly(false);
@@ -187,7 +190,7 @@ export function ConsultorShell() {
   const [ttl, stl] = (view === "inicio" && head) || TITLES[view]!;
   return (
     <ConsultorCtx.Provider value={ctx}>
-      <div className={"consultor" + (menu ? " menu-open" : "")}>
+      <div ref={raiz} className={"consultor" + (menu ? " menu-open" : "")}>
         <div className="app">
           <aside className={"side" + (fly ? " wide" : "") + (menu ? " open" : "")} id="side" aria-label="Navegação principal">
             <button className="rl-logo" aria-label="Abrir menu completo" aria-expanded={fly} aria-controls="fly" onClick={() => setFly(!fly)}>

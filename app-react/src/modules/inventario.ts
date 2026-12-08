@@ -12,7 +12,7 @@ export const INVENTARIO: Record<"consultor" | "consolidador" | "insights", { tit
       { id: "casos", nome: "Meus casos", status: "convertida" },
       { id: "caso", nome: "Caso 360 (cabeçalho, indicadores, conferência de ativos, documento original, visão geral, PDF gerado, entrevista)", status: "convertida", obs: "conferência só leitura, como na V6; dados de cada caso extraídos da V6 em /consultor/caso/<id>.json; Fluxograma da jornada e linha do tempo com a página do Consolidador da V6, como na V6" },
       { id: "relatorio", nome: "Relatório consolidado", status: "convertida" },
-      { id: "estrategico", nome: "Relatório Estratégico de Patrimônio (apresentação gerada no Novo caso)", status: "pendente" },
+      { id: "estrategico", nome: "Relatório Estratégico de Patrimônio (apresentação gerada no Novo caso)", status: "convertida", obs: "na etapa Relatório de agregação do Novo caso, com o HTML da V6 (slides, navegação e download)" },
       { id: "guias", nome: "Guias por instituição", status: "convertida" },
       { id: "automacoes", nome: "Automações", status: "convertida" },
       { id: "gerencial", nome: "Visão gerencial (aberta pelos insights do Início)", status: "convertida" },
